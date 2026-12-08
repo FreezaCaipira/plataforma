@@ -12,6 +12,20 @@ jobs:
   publish:
     name: Publicar pacotes no GitHub Packages
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: plataforma
+          POSTGRES_PASSWORD: plataforma
+          POSTGRES_DB: plataforma
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,6 +42,8 @@ jobs:
         run: dotnet build Plataforma.sln --no-restore --configuration Release --no-incremental
 
       - name: Test
+        env:
+          PLATAFORMA_TEST_POSTGRES: Host=localhost;Port=5432;Database=plataforma;Username=plataforma;Password=plataforma
         run: dotnet test Plataforma.sln --no-build --configuration Release
 
       - name: Pack
