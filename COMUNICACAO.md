@@ -1,0 +1,337 @@
+# COMUNICACAO -- Senior <-> Pleno
+
+Escrito pelo Senior. Contém o plano de cada task, as respostas às dúvidas (`DQ-NNN`) e as reviews. As regras estão no `MANUAL.md`. O estado vivo está no `PROGRESSO.md`.
+
+## Plano de execução
+
+### Task 1: Esqueleto do repo + documentos + `Plataforma.Pix`
+
+- **Pré-requisitos (feitos):** o repo `FreezaCaipira/plataforma` existe e o SDK do .NET 10 está instalado.
+- **Ler:** `Services/Payment/PixStaticPayloadGenerator.cs`; `Services/Payment/EventPaymentService.cs` (método `BuildPixStaticPayload`); `Services/Payment/ImageSignatureValidator.cs`; `Enums/PixKeyType.cs`; `Confirmai.Tests/PixStaticPayloadGeneratorTests.cs`; `Confirmai.Tests/PixPayloadBuilderTests.cs`; `.github/workflows/ci.yml`; `global.json`.
+- **Fazer:**
+  1. Clonar o repo em `c:\Users\FreezaTV\Documents\Dev\plataforma`.
+  2. **Primeiro commit, só documentação, direto na `main`:**
+     - `MANUAL.md` com as seções 0 a 5 e 7;
+     - `COMUNICACAO.md` com a seção 6 inteira, mais a seção vazia "Reviews";
+     - `PROGRESSO.md` com a estrutura da seção 7.4, já com `DEC-001` (.NET 10 LTS, seção 4.0) e `DEC-002` (mesma versão para todos os pacotes);
+     - `README.md` curto.
+  3. Na branch `task/01-esqueleto-pix`: criar a estrutura da seção 4.1, `ci.yml` e `release.yml`.
+  4. Criar `Plataforma.Pix`:
+     - `PixStaticPayload.Build(pixKey, receiverName, city, amount, txid = "***")`;
+     - `PixKeyValidator` (CPF, CNPJ, email, telefone +55 e chave aleatória EVP);
+     - `ImageSignatureValidator`.
+  5. Escrever testes de caracterização com saídas reais do código atual. Depois, a correção, em um commit separado:
+     - incluir o campo 62/05;
+     - medir os tamanhos dos campos em bytes UTF-8;
+     - remover acentos e limitar a caracteres válidos no nome (até 25) e na cidade (até 15).
+     (Alterado pela resposta à DQ-001: sem caracterização. Ver "Respostas -- Task 1".)
+  6. Registrar no `PROGRESSO.md` a `DT-001`: o Confirmai tem o gerador de Pix duplicado e sem o campo 62. A correção fica para a migração dele.
+- **Testes:**
+  - Vetores do Manual de Padrões para Iniciação do Pix (BCB).
+  - Nome com acento e `&`, nome longo, cidade vazia, valor com 2 casas e CRC.
+  - Chaves válidas e inválidas de cada tipo.
+  - Assinaturas jpeg, png e webp, e um arquivo `.png` falso.
+- **Aceite:** a tag `v0.1.0` publica o `Plataforma.Pix`, e um QR gerado com "João & Maria" lê corretamente num app de banco (print no PR).
+
+### Task 2: `Plataforma.Core`
+
+- **Ler:** `Services/Core/UiTextService.cs`; `Services/Core/UiText/*`; `Services/User/LanguagePreferenceService.cs`; `Services/Utility/PiiSanitizer.cs`; `Services/Core/LocalUrls.cs`; `Services/Core/DebounceDispatcher.cs`; e os testes correspondentes em `Confirmai.Tests` (`UiTextService*`, `LanguagePreferenceServiceTests`, `PiiSanitizerTests`, `LocalUrlsTests`, `DebounceDispatcherTests`).
+- **Fazer:**
+  - Portar o i18n conforme a seção 4.4 e as utilidades.
+  - Criar o `samples/Sample.Web` mínimo, usando o Core.
+- **Testes:** os testes portados, mais merge de N provedores, chave duplicada entre provedores (falha no boot), chave ausente e idioma desligado.
+- **Aceite:** o sample mostra o mesmo texto em pt-BR e en-US.
+
+### Task 3: `Plataforma.Data`
+
+- **Ler:** `Data/AppDbContext.cs` (só os DbSets base, Identity e DataProtection); `Models/Admin/AppLog.cs`; `Models/AppSetting.cs`; `Models/ApplicationUser.cs`; `Services/Core/LogService.cs`; `Services/Core/AuditEvents.cs`; `Services/Core/LogRetentionService.cs`; `Confirmai.Tests/IntegrationTestWebAppFactory.cs`; `Confirmai.Tests/PostgresTestBackend.cs`; testes `LogService*` e `LogRetentionServiceTests`.
+- **Fazer:**
+  - `PlataformaUser : IdentityUser`, com FullName e CreatedAt.
+  - `PlataformaDbContext<TUser> : IdentityDbContext<TUser>, IDataProtectionKeyContext`, com `Logs` e `AppSettings`.
+  - `LogService` com `AuditAsync`, e `AuditEvents` extensível pelo app.
+  - `LogRetentionService`.
+- **Testes:** integração em Postgres com um schema por factory, auditoria gravada e retenção.
+- **Aceite:** o sample aplica a migration e grava uma auditoria.
+
+### Task 4: `Plataforma.Web`, parte 1 (hospedagem, segurança, observabilidade, storage)
+
+- **Ler:** `Program.cs` (rate limiter, CSP com nonce, headers, ForwardedHeaders, HSTS, compressão, `/health`, Serilog e OTel); `SerilogExtensions.cs`; `Configuration/OtelOptions.cs`; `Services/Core/OperationalMetrics.cs`; `Services/Payment/PixProofUploadService.cs` (referência de validação de upload); testes `SecurityHeadersIntegrationTests`, `OtelOptionsTests` e `SerilogExtensionsTests`.
+- **Fazer:**
+  - `AddPlataformaWeb` e `UsePlataformaWeb`. As fontes extras da CSP ficam configuráveis por `Plataforma:Csp:*`, e o nome do serviço do OTel vem da configuração.
+  - Storage conforme a seção 4.5.
+- **Testes:**
+  - Headers e CSP, com nonce diferente a cada request.
+  - Rate limit retornando 429.
+  - Storage: path traversal (`../`), tamanho acima do limite, assinatura falsa e chave gerada pelo sistema.
+- **Aceite:** `curl -I` no sample mostra os headers, `/health` responde 200 e um upload é gravado fora do `wwwroot`.
+
+### Task 5: `Plataforma.Web`, parte 2 (Identity + Google + email)
+
+- **Ler:**
+  - `Areas/Identity/**`;
+  - `RevalidatingIdentityAuthenticationStateProvider.cs`;
+  - `Services/Identity/*`;
+  - `Services/User/ExternalLoginClaimsExtractor.cs` e `Services/User/CustomClaimsPrincipalFactory.cs`;
+  - `Configuration/SecurityPolicyDefaults.cs` e `Configuration/EmailOptions.cs`;
+  - `Services/Utility/IdentityEmailSender.cs` e `Services/Utility/EmailTemplateService.cs`;
+  - `Program.cs` (AddIdentity, cookie, Google);
+  - `wwwroot/css/identity.css` e `wwwroot/js/identity-register.js`;
+  - o `WORK_PLAN.md`, seção "Google OAuth e email: onde validar" e C46, item 1.0(e);
+  - os testes `ExternalLogin*`, `IdentityEmailSenderTests`, `ResetPasswordModelTests` e `AuthenticationIntegrationTests`.
+- **Fazer:**
+  - `AddPlataformaIdentity<TUser,TContext>`. O nome do cookie vem da configuração. O Google só é registrado quando as duas variáveis existem.
+  - **Logout só por POST com antiforgery.** O GET apenas mostra a página de confirmação.
+  - Email via Brevo. O fallback grava fora do web root.
+- **Testes:**
+  - Os 3 caminhos do OAuth: já vinculado, email existente vincula, email novo cria.
+  - Logout por GET não desloga.
+  - `RequireConfirmedEmail` ligado.
+  - Reset de senha.
+- **Aceite:** o sample faz cadastro, confirmação e login com Google em dev.
+
+### Task 6: `Plataforma.Web`, parte 3 (layout e design system)
+
+- **Ler:**
+  - `wwwroot/css/` → `tokens.css`, `site.css`, `buttons.css`, `components.css`, `shell.css` e `tables.css`;
+  - `Shared/Components/` → `MainLayout`, `Header`, `Footer`, `Breadcrumb`, `Toast`, `Skeleton`, `QRCode` e `CookieConsent` (.razor, .razor.cs e .razor.css);
+  - `App.razor` e `Pages/_Host.cshtml`;
+  - `wwwroot/js/` → `site.js`, `nav-progress.js`, `modal-a11y.js`, `session-keepalive.js` e `privacy-prefs.js`;
+  - `docs/design-system.md`;
+  - os testes `Css*Tests`, `DesignTokensContrastTests` e `MkBtnConventionTests`.
+- **Fazer:**
+  - `PlataformaLayoutOptions` com marca, rodapé e links institucionais.
+  - `INavItemsProvider` para o menu.
+  - Coluna lateral opcional via `RenderFragment`.
+  - **Nenhuma consulta ao banco dentro do layout.**
+  - Remover tudo o que vem do marketplace: ticker, moeda e os prefixos `servers`, `marketplace` e `payments`.
+- **Testes:**
+  - Os guardiões de CSS rodando sobre a RCL.
+  - Teste bUnit com menu customizado.
+  - Teste de que o layout não injeta DbContext.
+- **Aceite:** o sample aparece com outra marca e outro menu. Prints em 390px e em 1366px.
+
+### Task 7: `Plataforma.Testing`
+
+- **Ler:** os testes `AntiHardcodeI18nTests`, `I18nKeyParityTests`, `CssScopedOrphanClassesTests`, `SecurityHeadersIntegrationTests`, `IntegrationTestWebAppFactory`, `PostgresTestBackend` e `TestAuthHandler`.
+- **Fazer:**
+  - Classes base com parâmetros (assembly e pastas do app consumidor).
+  - `IntegrationTestWebAppFactory<TProgram,TContext>`, resolvendo o Postgres por variável de ambiente, user-secrets ou Testcontainers.
+  - `TestAuthHandler`.
+- **Testes:** o `Sample.Web.Tests` passa a usar as classes base. Um texto fixo colocado de propósito deixa o teste vermelho (evidência no PR) e é removido no mesmo PR.
+- **Aceite:** o sample tem todos os guardiões verdes.
+
+### Task 8: Template `plataforma-app`
+
+- **Pré-requisito do Robson:** um PAT (classic) com `read:packages`, configurado como build arg `NUGET_TOKEN` nos apps do EasyPanel.
+- **Ler:** `Dockerfile`, `.github/workflows/ci.yml`, `docs/deploy.md` e `docs/production-checklist.md`.
+- **Fazer:**
+  - O `dotnet new plataforma-app -n X` gera:
+    - `Program.cs` mínimo, com cerca de 30 linhas;
+    - `XDbContext` e a migration `InitialCreate`;
+    - `nuget.config`;
+    - CI;
+    - projeto de testes com os guardiões;
+    - Dockerfile com `ARG NUGET_TOKEN` só no build;
+    - `appsettings` sem segredos;
+    - `MANUAL.md`, `COMUNICACAO.md` e `PROGRESSO.md` em versão curta, apontando para o `MANUAL.md` da plataforma.
+  - Escrever `docs/novo-app.md`, cobrindo:
+    - criar o banco e o usuário no Postgres do EasyPanel;
+    - o build arg;
+    - o volume em `/data`;
+    - as variáveis de ambiente.
+- **Testes:** o CI gera um app pelo template, faz o build e roda os testes dele.
+- **Aceite:** um app gerado pelo template sobe no EasyPanel com login funcionando. O Robson faz o deploy, e você entrega o passo a passo.
+
+### Task 9: Portfólio
+
+- **Fazer:**
+  - `apps/portfolio`, gerado pelo template e **sem login**.
+  - A lista de projetos vem de `Portfolio:Projects`: nome, descrição, logo, URL e status ("no ar" ou "em breve").
+  - i18n em pt-BR e en-US.
+- **Testes:** renderização a partir da configuração, links externos com `rel="noopener noreferrer"` e os guardiões.
+- **Aceite:** uma URL pública lista o Confirmai, o Casamento, o Tibia e o WikiPoker.
+
+### Task 10: Casamento, parte 1 (casal e página pública)
+
+- **Pré-requisito do Robson:** criar o repo `FreezaCaipira/casamento`.
+- **Ler:** no Confirmai, `Services/Groups/GroupAccess.cs` (padrão de autorização no service) e o endpoint `/api/pix-proof` no `Program.cs` (padrão de arquivo privado).
+- **Fazer:**
+  - Criar o repo pelo template.
+  - Entidades `Wedding` e `WeddingOwner`, conforme a seção 4.7.
+  - Telas `/meu-casamento` (criar e editar o casamento, com upload da capa) e `/c/{slug}`.
+  - Validação da chave Pix com o `PixKeyValidator`.
+- **Testes:**
+  - Slug duplicado.
+  - Chave Pix inválida.
+  - IDOR: outro usuário tenta editar, recebe negado e nada é gravado.
+  - Casamento não publicado retorna 404 na página pública.
+- **Aceite:** um usuário loga com Google, cria o casamento e abre o link público numa janela anônima.
+
+### Task 11: Casamento, parte 2 (presentes)
+
+- **Fazer:**
+  - CRUD de `Gift` só para os donos, com foto, ordenação e ativar/desativar.
+  - A página pública lista os presentes ativos com o botão "Presentear".
+- **Testes:** autorização, valor maior que zero, foto com assinatura inválida recusada e presente inativo fora da lista.
+- **Aceite:** a lista aparece na página pública com as fotos.
+
+### Task 12: Casamento, parte 3 (convidado presenteia)
+
+- **Fazer:**
+  - A rota `/c/{slug}/presente/{giftId}` exige login. Ela mostra o QR e o copia-e-cola (valor = `Gift.Amount`).
+  - O botão "presenteei" cria uma `GiftContribution` (Pending), com a cópia do valor, a mensagem e o comprovante opcional (categoria privada).
+  - Endpoint do comprovante: só o convidado que enviou e os donos acessam.
+  - **Sem reserva, sem limite e sem worker.**
+- **Testes:**
+  - O valor do QR é igual ao `Amount`.
+  - O mesmo presente pode ser dado N vezes.
+  - Mensagem com mais de 500 caracteres é recusada.
+  - Comprovante de outra pessoa retorna 403.
+  - Presente inativo ou casamento não publicado são recusados.
+- **Aceite:** o fluxo funciona de ponta a ponta no celular e o QR abre no app do banco (print).
+
+### Task 13: Casamento, parte 4 (painel dos noivos) e go-live
+
+- **Fazer:**
+  - Em `/meu-casamento`, a aba de contribuições: lista com filtro por status, comprovante, mensagem, confirmar ou rejeitar (com auditoria) e o total confirmado.
+  - Checklist de produção no `PROGRESSO.md` do casamento, cobrindo:
+    - variáveis de ambiente;
+    - OAuth com a URL de produção;
+    - Brevo;
+    - volume em `/data`;
+    - banco novo.
+  - Mudar o portfólio para "no ar".
+- **Testes:** as transições de estado (só a partir de Pending), a autorização e o total igual à soma das confirmadas.
+- **Aceite:** o amigo do Robson confirma um presente real em produção.
+
+### Task 14: Gateway de WhatsApp para vários projetos
+
+- **Ler:** `whatsapp-bridge/*` inteiro (código, testes, Dockerfile e README); `docs/production-checklist.md`, seção WhatsApp; `WORK_PLAN.md`, seções "Ciclo 41" e "Fase 0 do WhatsApp".
+- **Fazer:**
+  - Trazer o bridge para `services/whatsapp-gateway` preservando o histórico (`git subtree` ou `git filter-repo` do subdiretório). Se não conseguir, copie e registre uma `DEC` no `PROGRESSO.md`.
+  - Implementar a seção 4.6 do `MANUAL.md`.
+  - `docker-compose.yml` local com Postgres.
+- **Testes (Go, com o `fakeClient` estendido):**
+  - O projeto B recebe 403 ao enviar para um JID do projeto A.
+  - A mesma `idempotencyKey` envia só uma vez (`duplicate:true`).
+  - Key revogada ou rotacionada antiga recebe 401.
+  - Allowlist editada vale sem reiniciar.
+  - Sessão sem login retorna 409.
+  - O limite de vazão retorna 429 com `Retry-After`.
+  - A resposta de erro não contém o texto da mensagem.
+  - Testes das migrations.
+- **Aceite:** com o compose rodando, dois projetos de teste enviam pelo cliente falso e cada um vê só o que é seu.
+
+### Task 15: `Plataforma.WhatsApp.Client`
+
+- **Ler:** `Services/Notification/*`; `Configuration/WhatsAppOptions.cs`; o guard de WhatsApp no `Program.cs`; `Confirmai.Tests/C31WhatsApp*Tests.cs`; `Confirmai.Tests/WhatsAppTestDoubles.cs`.
+- **Fazer:**
+  - `IWhatsAppSender.SendGroupTextAsync(jid, text, idempotencyKey, ct)`, retornando `WhatsAppSendResult` (`Sent`, `Duplicate`, `DryRun` ou `Failed(code)`).
+  - `GatewayWhatsAppSender`, com HttpClient tipado e timeout de 10 segundos.
+  - `DryRunWhatsAppSender`.
+  - `AddPlataformaWhatsApp`, com o guard de boot.
+  - **Nada de regra de quando enviar.**
+- **Testes:**
+  - Unitários com `HttpMessageHandler` falso, cobrindo o mapeamento de cada status HTTP.
+  - Teste de contrato no CI contra o gateway em container.
+- **Aceite:** o sample envia em dry-run e, com o gateway falso, o envio aparece no log do gateway.
+
+### Task 16: Deploy do gateway e runbook
+
+- **Ler:** `scripts/smoke-*.ps1`.
+- **Fazer:**
+  - Escrever `docs/whatsapp-runbook.md`, cobrindo:
+    - substituir o serviço `whatsapp-bridge` no EasyPanel (o Confirmai está em DryRun e não chama o serviço);
+    - criar o banco;
+    - criar o projeto Confirmai e a key dele;
+    - parear por código;
+    - listar os grupos e liberar o JID;
+    - rotacionar a key;
+    - o que fazer se o número for banido.
+  - Escrever `scripts/smoke-whatsapp-gateway.ps1`, cobrindo health, admin autenticado e 401 sem token.
+- **Aceite:** o gateway está no ar com uma sessão "aguardando pareamento". O Robson faz o deploy, e você entrega o passo a passo.
+
+### Task 17: O Confirmai passa a usar o gateway (só quando o Robson retomar o Confirmai)
+
+- **Fazer, no repo Confirmai, seguindo o `WORK_PLAN.md` dele:**
+  - Subir o Confirmai para .NET 10, pela política da seção 4.0.
+  - Trocar o `BridgeWhatsAppSender` pelo `Plataforma.WhatsApp.Client`.
+  - O `WhatsAppDispatchService` passa a enviar a chave que já calcula: `{eventId}:{kind}:{slot}` por evento e `{groupId}:PaymentPending:{yyyyMMdd}` por grupo.
+  - A remoção da allowlist do .NET é decisão do Robson. Pergunte antes.
+- **Testes:** os `C31WhatsApp*` verdes com o novo sender, e um teste novo de que a chave de idempotência é repassada.
+- **Aceite:** com o chip pareado, a mensagem "nova partida" chega ao grupo real.
+
+### Fora do escopo agora
+
+- Serviço de pagamentos (modo automático e repasse manual).
+- Marketplace Tibia: telas do zero. O repo `otservmarket` serve só para consultar regras de negócio, não como base de código.
+- WikiPoker.
+- Migração do Confirmai para os pacotes base.
+
+Cada um recebe plano próprio no `COMUNICACAO.md` quando chegar a vez.
+
+## Respostas -- Task 1
+
+Respostas do Senior às dúvidas da Task 1 (DQ-001 a DQ-008).
+
+**Leitura adicional:** `Pages/Payment/PixPayloadBuilder.cs` e `Confirmai.Tests/PixPayloadBuilderTests.cs`. É o builder do marketplace legado e está CORRETO (GUI `00`, campo 62/05, sanitização). Use como referência de implementação. Não use o `PixStaticPayloadGenerator` nem o `EventPaymentService.BuildPixStaticPayload`, que têm o bug.
+
+**DQ-001, caracterização do "0014": não caracterize a saída inválida.**
+
+Caracterização serve para preservar comportamento ao refatorar código no mesmo lugar. Aqui você está criando um pacote novo, então os testes saem direto da especificação, com os vetores do BCB. Registre no PROGRESSO.md:
+
+    DT-001 | CRÍTICA | Confirmai: EventPaymentService.BuildPixStaticPayload e
+    PixStaticPayloadGenerator geram GUI "001414br.gov.bcb.pix" (deveria ser
+    "0014br.gov.bcb.pix") e não têm o campo 62. QR e copia-e-cola do V1 são inválidos.
+    Usado em Pages/Payment/EventPayment.razor:186 e Pages/Groups/Payments.razor.cs:113.
+    Proposta: o Confirmai passa a usar o Plataforma.Pix no 1º ciclo após retomar,
+    antes do go-live.
+
+Com isso, o item 5 da Task 1 fica assim: um commit para o builder com testes de especificação, sem a etapa de "caracterizar e depois corrigir".
+
+**DQ-002, sanitização: siga o `PixPayloadBuilder.SanitizePixText`, com uma restrição a mais.**
+
+- Remover acentos (FormD sem NonSpacingMark), converter para MAIÚSCULAS e manter **só ASCII `[A-Z0-9 ]`**. O original usa `char.IsLetterOrDigit`, que deixa passar letras não-ASCII como `ß` e `ø`. O `&`, o ponto e o hífen saem.
+- Juntar espaços repetidos e fazer trim. **Limpar primeiro e cortar depois:** nome com até 25 caracteres e cidade com até 15.
+- "João & Maria" vira "JOAO MARIA".
+- Cidade vazia depois da limpeza: fallback "BRASIL".
+- Nome vazio depois da limpeza: `ArgumentException` (DQ-003).
+
+**DQ-003, entradas inválidas: sim, lance exceção.** Use `ArgumentException`, ou `ArgumentOutOfRangeException` para o valor.
+
+- Chave vazia ou inválida: o `Build` chama o `PixKeyValidator` e usa a chave normalizada.
+- Valor menor ou igual a zero, ou **com mais de 2 casas decimais**: recusar. Nunca arredondar dinheiro em silêncio.
+- Valor que gere o campo 54 com mais de 13 caracteres: recusar.
+- Nome vazio depois da limpeza: recusar.
+- txid: o padrão é `***`. Se for informado, precisa casar com `^[A-Za-z0-9]{1,25}$`.
+- O campo 54 é sempre emitido. QR sem valor está fora do escopo.
+- Os campos de tamanho fixo podem continuar usando o tamanho em caracteres, mas a montagem dos TLV mede **bytes UTF-8**. Depois da limpeza tudo é ASCII, então bytes e caracteres coincidem. Escreva um teste que garanta isso.
+- O CRC16-CCITT é calculado sobre os bytes ASCII, como no `PixPayloadBuilder`.
+
+**DQ-004, PixKeyValidator: aprovado, com estes ajustes.**
+
+- Retorne `PixKeyValidationResult(bool IsValid, PixKeyType? Type, string? Normalized)`. A chave que vai para o payload é sempre a normalizada.
+- **CPF:** aceitar com ou sem máscara. Normalizar para 11 dígitos e validar os dígitos verificadores. Recusar sequências repetidas (`11111111111`).
+- **CNPJ:** aceitar com ou sem máscara e normalizar. **Suporte também o CNPJ alfanumérico**, que a Receita Federal emite desde julho/2026 (IN RFB 2.229/2024): as 12 primeiras posições são `[0-9A-Z]` e os 2 dígitos verificadores são numéricos, calculados com o valor de cada caractere = código ASCII − 48. Inclua testes com CNPJ numérico e alfanumérico. Se não achar um vetor oficial, registre a fonte que usou.
+- **Telefone:** só com o prefixo `+55` explícito, seguido de DDD e 8 ou 9 dígitos (10 ou 11 dígitos depois do +55). Aceitar com espaços, parênteses e hífen, e normalizar para `+55DDNNNNNNNNN`. Sem o `+55`, 11 dígitos são tratados como CPF. Com isso não há ambiguidade.
+- **E-mail:** até 77 caracteres, com formato básico `local@dominio.tld`, normalizado em minúsculas.
+- **EVP:** qualquer UUID no formato 8-4-4-4-12 hexadecimal, normalizado em minúsculas. Não exija o nibble de versão 4: o padrão do BCB não garante isso para chaves antigas.
+
+**DQ-005, estrutura: sim.** Crie só o que tem conteúdo. Ajuste: **não** coloque passos de Go nem de template condicionados no CI agora. Cada task adiciona o próprio passo de CI quando criar a pasta (YAGNI). Registre essa decisão como DEC-003.
+
+**DQ-006, vetores do BCB: sim.** Além disso:
+
+- Escreva um teste independente que **interpreta** o payload gerado (parser TLV simples no projeto de testes). Ele confere cada tag (00, 01, 26.00, 26.01, 52, 53, 54, 58, 59, 60, 62.05, 63) e recalcula o CRC.
+- O print do app de banco lendo o QR com "João & Maria" continua obrigatório no PR.
+- Registre a fonte de cada vetor num comentário do teste.
+
+**DQ-007, release: correto.** O `release.yml` usa `permissions: contents: read, packages: write`.
+
+- Para o pacote ficar ligado ao repo no GitHub Packages, coloque `<RepositoryUrl>https://github.com/FreezaCaipira/plataforma</RepositoryUrl>` e `<RepositoryType>git</RepositoryType>` no `Directory.Build.props`.
+- O Robson cria a tag `v0.1.0` depois do merge. Você entrega no PR o comando exato: `git tag v0.1.0 && git push origin v0.1.0`.
+
+**DQ-008, primeiro commit na main: sim.** Pode fazer o push direto, porque o commit só tem os quatro documentos. Coloque em "Pendências do Robson": ativar a proteção da branch `main` (exigir PR e CI verde) logo depois desse push.
+
+## Reviews
+
+(vazio)
