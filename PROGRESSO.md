@@ -47,6 +47,19 @@ DQ-NNN | task | pergunta | opções | recomendação | status
 - DQ-015 | Task 2 | Chaves nos testes portados. | Trocar as chaves do Confirmai por um provedor de teste, mantendo estrutura e asserts. O Core não traz texto próprio. | Provedor de teste. | aberta
 - DQ-016 | Task 2 | Resultado do passo Test do CI (`dotnet test` posicional com MTP). | Robson confirma no log do CI se os 111 testes rodaram. Se não rodaram, o primeiro commit da Task 2 usa `--solution`. | Aguardar a confirmação do Robson. | aberta
 
+### Task 2: resumo do Pleno e achados da leitura (antes de qualquer código)
+
+Entendimento: o `Plataforma.Core` não referencia outro pacote Plataforma e usa só `Microsoft.Extensions.*`. Porta `UiTextService`, `LanguagePreferenceService`, `PiiSanitizer`, `LocalUrls` e `DebounceDispatcher`, com os mesmos nomes e o mesmo uso (`@Ui["X.Y"]`, `_ui.Get`, indexador, `FormatDateTime`, `ContainsKey`, `GetAllKeys`). Cada pacote e cada app registra seus textos com `AddUiTexts<TProvider>()`. Os idiomas ligados vêm de `Plataforma:Languages`, com pt-BR como base. O `Sample.Web` mostra o mesmo texto em pt-BR e en-US. TDD: caracterização primeiro no código portado, teste primeiro no código novo.
+
+Achados:
+- O `UiTextService` atual ignora chave duplicada com `Debug.WriteLine` e descarta o provedor inteiro que não tem pt-BR. Passa a ser erro no boot.
+- `BaseTexts` é infraestrutura sem uso e não será portada. Os textos de produto (`AdminTexts`, `GroupTexts` etc.) ficam no Confirmai.
+- O `DebounceDispatcher` tem dois `catch` vazios (`TaskCanceledException` e `ObjectDisposedException`), que a regra 3 proíbe. Proposta: `catch (...) { return; }`, com o mesmo comportamento, depois do teste de caracterização. Não é uma DQ: é o jeito de portar sem violar a regra. O Senior pode vetar.
+- O `PiiSanitizerTests` do Confirmai tem 2 testes de `LogService`. Eles vão para a Task 3 (Data), não para a Task 2.
+- O `I18nKeyParityTests` é da Task 7. O guardião de lá só verifica os idiomas ligados.
+
+Aguardando as respostas do Senior às DQ-009 a DQ-016 no `COMUNICACAO.md`. Não começo a Task 2 antes delas.
+
 ## 5. Decisões
 
 DEC-NNN | data | decisão | motivo | quem decidiu
