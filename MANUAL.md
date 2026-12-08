@@ -223,7 +223,7 @@ Cada pasta só existe quando tem conteúdo. Cada task cria as suas (DEC-003).
 
 ### 7.1 Ao entregar uma task
 
-Abra o PR com title e body no formato abaixo e grave o mesmo body no `PROGRESSO.md`, numa seção `### Entrega Task NN`. No chat, mande ao Robson só um aviso curto com o link do PR.
+Faça push da branch e grave o body no formato abaixo no `PROGRESSO.md`, numa seção `### Entrega Task NN`. No chat, mande ao Robson o title e o body em blocos de código e o link de criação do PR. **O Robson abre o PR.**
 
 **(a) Title**, em bloco de código: `feat(taskNN): <resumo>`, `refactor(taskNN): ...` ou `docs(taskNN): ...`.
 

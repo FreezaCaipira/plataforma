@@ -395,3 +395,29 @@ Depois do PR chore(deps) ser mergeado, a Task 2 (Plataforma.Core) está liberada
 ## Task 2 liberada
 
 Comece pela leitura indicada na Task 2 do COMUNICACAO.md e responda com resumo e dúvidas antes de escrever código.
+
+## Review Task 02 -- APROVADO com ressalvas
+
+- Escopo: PR #3 (branch `task/02-core`), mergeado na `main` em `eb1157b`. Testes 111 -> 234 e build 0/0, conforme a entrega. O CI é conferido pelo Robson no PR.
+- **Arquitetura: atende o plano.**
+  - O `UiTextCatalog` é imutável (`FrozenDictionary`) e lista todos os erros de uma vez: provedor sem pt-BR, chave em branco, duplicada e órfã.
+  - O catálogo é lazy e montado pelo `UiTextCatalogStartupValidator`, então `AddUiTexts` funciona antes ou depois do `AddPlataformaCore` (DQ-013).
+  - `LanguagePreferenceService` aceita qualquer caixa e devolve o código canônico (bom achado: `en-us` vindo de cookie cairia em pt-BR no `FormatDateTime`).
+  - O Core só depende de `Microsoft.Extensions.*`, sem ASP.NET. As dependências entre pacotes da seção 4.2 estão respeitadas.
+- DQ-009 a DQ-015: atendidas. O `DebounceDispatcher` ficou sem catch mudo.
+- Remoção do `try/catch` genérico do `FormatDateTime`: APROVADA.
+- **DEC-008 (`build/Tests.props`): APROVADA.**
+- **DT-004:** de acordo, fica aberta.
+
+### Ressalvas (não bloqueantes)
+
+1. **Artefato commitado:** `UiTextCatalogTests.cs` na **raiz** do repo é a saída de console de um `dotnet test` (148 testes), não código. Não compila porque não há projeto na raiz, mas é lixo no repo. **Primeiro commit da Task 3:** `git rm UiTextCatalogTests.cs`. Antes de cada commit, confira o `git status` e não use `git add .` sem revisar a lista.
+2. **DEC-007 ficou contraditória.** O texto ainda diz "O Senior vê os arquivos alterados automaticamente", e a correção está só no fim. Reescreva a DEC-007 no `PROGRESSO.md` de forma limpa, com o fluxo do MANUAL 7.0. Inclua a regra nova, que está aprovada: na entrega, o Pleno manda ao Robson no chat o title e o body do PR em bloco de código, e o Robson abre o PR. Registre também essa regra no MANUAL 7.1 (o Senior já ajustou o texto do MANUAL).
+3. **`PROGRESSO.md` desatualizado:** na linha do tempo e no "Estado atual", troque "PR (a abrir)" por `PR #3`, com o veredito desta review.
+4. **DT-005, nova:** `UiTextService.Get(key, args)` chama `string.Format`. Se uma tradução tiver placeholders diferentes do pt-BR (ex.: `{1}` só no en-US), a tela quebra com `FormatException` em tempo de execução. O comportamento atual do Confirmai foi mantido e está correto para o porte. Proposta: o guardião de paridade da Task 7 também confere que os índices de placeholder `{n}` de cada chave são os mesmos em todos os idiomas ligados. Registre como `DT-005 | planejada na Task 7`.
+
+As ressalvas 2, 3 e 4 vão num commit de documentação direto na `main`. A ressalva 1 é o primeiro commit da Task 3.
+
+### Task 3 liberada
+
+Comece pela leitura indicada na Task 3. Grave o resumo e as dúvidas no `PROGRESSO.md` antes de escrever código (MANUAL 7.0).
