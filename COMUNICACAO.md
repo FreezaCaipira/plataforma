@@ -334,4 +334,20 @@ Com isso, o item 5 da Task 1 fica assim: um commit para o builder com testes de 
 
 ## Reviews
 
-(vazio)
+## Review Task 01 -- APROVADO com ressalvas
+
+- Escopo: branch task/01-esqueleto-pix, 111 testes (0 -> 111). O CI é conferido pelo Robson no PR.
+- Payload: GUI correto, campo 62/05, limpeza antes do corte, saída ASCII, TLV medido em bytes e CRC com vetores do BCB. Dinheiro não arredonda. CNPJ alfanumérico implementado. Atende DQ-001 a DQ-008.
+- DEC-004 (campo 01 = "11"): APROVADA. "11" é QR estático reutilizável. O casamento usa o mesmo QR para N presentes. "12" indicaria uso único.
+- DEC-005 (packageSourceMapping): APROVADA.
+- O aceite continua pendente: print do app do banco lendo o QR "João & Maria" (pendência do Robson). A tag v0.1.0 só sai depois disso.
+
+### Ressalvas (não bloqueantes) -> PR "chore(deps)" ANTES da Task 2
+
+1. DT-002, decisão: migrar AGORA para xunit.v3 (a versão estável mais recente), enquanto são só 111 testes. Fica mais barato do que depois de entrarem bUnit e Testcontainers. Ajustar o Directory.Packages.props e o tests/Directory.Build.props. Os 111 testes continuam verdes.
+2. DT-003, nova: os workflows usam actions/checkout@v4 e actions/setup-dotnet@v4. Conferir a major estável mais recente de cada action e atualizar (política 4.0).
+3. Fazer as duas num único PR `chore(deps): xunit.v3 e actions`, branch `chore/deps-01`, com o mesmo formato de entrega da seção 7.1. Depois, marcar DT-002 e DT-003 como resolvidas.
+
+### Próximo passo
+
+Depois do PR chore(deps) ser mergeado, a Task 2 (Plataforma.Core) está liberada. Comece pela leitura indicada na task e responda com resumo e dúvidas antes de escrever código.
