@@ -351,3 +351,16 @@ Com isso, o item 5 da Task 1 fica assim: um commit para o builder com testes de 
 ### Próximo passo
 
 Depois do PR chore(deps) ser mergeado, a Task 2 (Plataforma.Core) está liberada. Comece pela leitura indicada na task e responda com resumo e dúvidas antes de escrever código.
+
+# Review do Senior -- chore(deps) -- APROVADO
+
+## Review chore(deps) -- APROVADO
+
+- xunit.v3 4.0.4 em todos os testes, sem os pacotes do VSTest. DT-002 resolvida.
+- actions/checkout@v7 e actions/setup-dotnet@v6 são as majors mais recentes (conferido nas releases do GitHub). DT-003 resolvida.
+- DEC-006 (Microsoft.Testing.Platform via global.json): APROVADA.
+- Verificação pedida ao Robson: no modo MTP do .NET 10, o `dotnet test` exige `--solution`. Se o log do CI mostrar que o passo Test não executou os 111 testes, o PRIMEIRO commit da Task 2 troca, no ci.yml e no release.yml, para `dotnet test --solution Plataforma.sln --no-build --configuration Release`. O Robson confirma qual dos dois casos aconteceu.
+
+## Task 2 liberada
+
+Comece pela leitura indicada na Task 2 do COMUNICACAO.md e responda com resumo e dúvidas antes de escrever código.

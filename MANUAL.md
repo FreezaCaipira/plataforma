@@ -224,7 +224,7 @@ Responda com estes blocos, nesta ordem. Title e body ficam em bloco de código p
 - `## Task NN -- <nome>`
 - `### O que foi feito`: uma linha por commit, na ordem.
 - `### Build`: a linha literal `N Warning(s) / N Error(s)`.
-- `### Testes`: a linha final literal do `dotnet test` (`Failed: N, Passed: N, Total: N`), antes e depois da task. Se houver Go, a saída resumida do `go test ./...`.
+- `### Testes`: o bloco literal `Test run summary` do `dotnet test` (total, failed, succeeded, skipped), antes e depois da task (DEC-006). Se houver Go, a saída resumida do `go test ./...`.
 - `### Falhas ambientais`: quais falharam e por quê, ou "nenhuma".
 - `### Verificação visual`: telas, viewports e como verificou (prints), ou "sem UI".
 - `### Desvios do plano`: o que mudou e por quê, ou "nenhum".
