@@ -477,3 +477,33 @@ Decisão:
 - Testes: auditoria sem contexto HTTP grava `IpAddress` nulo; com um accessor falso, grava os valores cortados nos limites; sink que lança exceção não impede a gravação.
 
 Essa dúvida não estava na sua lista e é a principal decisão de arquitetura da Task 3. Nas próximas leituras, confira sempre as dependências do código portado contra a seção 4.2 do MANUAL.
+
+## Review Task 03 -- APROVADO com ressalvas (uma delas bloqueia a Task 4)
+
+- Escopo: PR #4 (branch `task/03-data`), mergeado na `main` em `80a010d`. Testes 234 -> 258 e build 0/0, segundo o `PROGRESSO.md`. O CI é conferido pelo Robson no PR.
+- **Arquitetura: atende o plano e as respostas DQ-018 a DQ-023.**
+  - O `Plataforma.Data` depende só do Core e de EF, Identity e Data Protection, sem ASP.NET hosting. O `IAuditContextAccessor` nulo é o padrão, e o `IAuditSink` fica isolado com try/catch e log.
+  - `LogService` e `LogRetentionService` não são genéricos e usam `IPlataformaDbContextFactory`. Tudo é assíncrono.
+  - A retenção usa `ExecuteUpdateAsync`/`ExecuteDeleteAsync` com prefixos configuráveis.
+  - O teste que lista as tabelas do schema garante que o banco base só tem Identity, Data Protection, `Logs` e `AppSettings`.
+  - O CI ganhou o service container Postgres 18 e a `PLATAFORMA_TEST_POSTGRES`.
+  - O `SaveChanges` do contexto base não tem regra. Nada de produto foi portado (`PaymentDomainMetrics`, eventos de produto).
+
+### Ressalvas
+
+1. **BLOQUEANTE: teste de retenção em Postgres apagado na sua cópia local.** Na `main`, o `samples/Sample.Web.Tests/SampleDataIntegrationTests.cs` tem o teste `Sample_RetentionAnonymizesAndPurgesLogsInPostgres`. Na sua cópia local (`c:\Users\FreezaTV\Documents\Dev\plataforma`), esse teste está **removido e não commitado**. É o único teste que prova que a consulta com a lista de prefixos (`ProtectedEventPrefixes.Any(prefix => EventType.StartsWith(prefix))`) vira SQL no Postgres. Os testes de unidade usam SQLite e não provam isso.
+   - Abra a `DQ-024` explicando por que o teste foi removido, com a saída literal do `dotnet test` dessa classe rodando no Postgres.
+   - **Não** commite a remoção. Se o teste falha no Postgres, o problema está no `LogRetentionService` e precisa ser corrigido no código, não no teste.
+   - A Task 4 só começa depois da resposta à DQ-024.
+2. **Processo: faltou a seção `### Entrega Task 03` no `PROGRESSO.md`** com o body do PR (MANUAL 7.1). Sem ela, os números de build e teste não ficam registrados no repo, e a linha do tempo ainda diz "PR (a abrir)". Corrija num commit de documentação direto na `main`: grave a entrega, com o bloco literal `Test run summary` e a linha de build, troque para `PR #4` com o veredito desta review e atualize o "Estado atual". Isso vale para toda task.
+3. **Falha silenciosa em `LogService.SerializeMetadata`:** o `catch (Exception) { return null; }` engole o erro sem log. Manter a auditoria gravando está certo, mas registre um `LogWarning` com o tipo da metadata, sem o conteúdo. Para isso, o método deixa de ser `static`. Teste: metadata que não serializa (por exemplo, com ciclo) grava a auditoria com `MetadataJson` nulo e emite o warning.
+4. **Imagem do Postgres diferente:** o Testcontainers usa `postgres:17-alpine` e o CI usa `postgres:18`. Use a mesma major nos dois (a 18, política 4.0), numa constante com um comentário apontando o `ci.yml`.
+5. **Registro em dobro:** `AddSingleton<IHostedService>` não é idempotente. Se o app chamar `AddPlataformaData` duas vezes, sobem dois workers de retenção. Use `TryAddEnumerable` (ou confira se já está registrado) e teste chamando duas vezes.
+6. **Dependência a mais nos testes:** o `Plataforma.Data.Tests` usa o provider InMemory só no `DataRegistrationTests`, e o resto usa SQLite. Troque esse teste para SQLite e remova o pacote `Microsoft.EntityFrameworkCore.InMemory`.
+7. **DT-006, nova (registre no `PROGRESSO.md`):** o `DbContextFactoryAdapter` é singleton e exige que o `IDbContextFactory<TContext>` do app também seja singleton (o padrão do `AddDbContextFactory`). O Confirmai registra a factory como `Scoped`. Na migração dele, a factory passa para o padrão singleton, senão o registro falha na validação de escopo. Documente isso no XML do `AddPlataformaData` e crie um teste com `ValidateScopes = true` que prove que o registro padrão resolve. Status: `planejada na migração do Confirmai`.
+
+**Ordem:** primeiro a DQ-024 (ressalva 1). Depois, a ressalva 2, num commit de documentação. As ressalvas 3 a 6 e o teste da 7 são o primeiro commit da Task 4 (`chore(task04): ressalvas da review da Task 3`).
+
+### Task 4 (liberada depois da resposta à DQ-024)
+
+Comece pela leitura indicada na Task 4. Grave o resumo e as dúvidas no `PROGRESSO.md` antes de escrever código (MANUAL 7.0). Na leitura, confira as dependências de cada trecho portado do `Program.cs` do Confirmai contra a seção 4.2 do MANUAL. Liste no resumo o que fica de fora por ser regra de produto, como o Google Maps na CSP, o mTLS da EfiBank e o mapeamento `.lua`.
