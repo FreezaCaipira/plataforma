@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Plataforma.Pix</PackageId>
+    <RootNamespace>Plataforma.Pix</RootNamespace>
+    <Description>Pix estático (BR Code): geração do payload copia-e-cola, validação de chave Pix e validação de assinatura de imagem.</Description>
+    <PackageTags>pix;brcode;qrcode</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Plataforma.Pix.Tests" />
+  </ItemGroup>
+
+</Project>

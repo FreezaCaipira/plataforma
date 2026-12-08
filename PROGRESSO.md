@@ -5,20 +5,22 @@ Mantido pelo Pleno. O Senior corrige na review. Estrutura definida no `MANUAL.md
 ## 1. Estado atual
 
 - Versão publicada dos pacotes: nenhuma.
-- Última task entregue: nenhuma. Task 1 em andamento.
-- CI: ainda não existe (entra com a Task 1).
+- Última task entregue: Task 1 (PR aberto, aguardando review). O pacote `Plataforma.Pix` está pronto. A tag `v0.1.0` só vale depois do merge.
+- CI: `ci.yml` criado na Task 1. O primeiro resultado aparece no PR.
 
 ## 2. Linha do tempo
 
 Task NN | PR #X | data | veredito | testes antes -> depois | resumo de 1 linha
 
-- 2026-12-08 | Task 1 iniciada | commit de documentação na `main` (MANUAL, COMUNICACAO, PROGRESSO, README).
+- 2026-12-08 | docs | commit de documentação direto na `main` (MANUAL, COMUNICACAO, PROGRESSO, README), commit 81944f9.
+- Task 01 | PR #? (a abrir) | 2026-12-08 | aguardando review | 0 -> 111 | Esqueleto do repo, CI e release, e `Plataforma.Pix` (PixStaticPayload, PixKeyValidator, ImageSignatureValidator).
 
 ## 3. Dívidas técnicas
 
 DT-NNN | origem (task/arquivo) | descrição | impacto | proposta | status
 
 - DT-001 | Task 1 / Confirmai `Services/Payment` | CRÍTICA. `EventPaymentService.BuildPixStaticPayload` e `PixStaticPayloadGenerator` geram o GUI `001414br.gov.bcb.pix` (deveria ser `0014br.gov.bcb.pix`) e não têm o campo 62. O gerador está duplicado. | QR e copia-e-cola do V1 são inválidos. Usado em `Pages/Payment/EventPayment.razor:186` e `Pages/Groups/Payments.razor.cs:113`. | O Confirmai passa a usar o `Plataforma.Pix` no 1º ciclo após retomar, antes do go-live. | aberta
+- DT-002 | Task 1 / `Directory.Packages.props` | Os testes usam xunit 2.9.3 (v2) com `xunit.runner.visualstudio` 4.0.2, e não o xunit.v3 4.0.4, que é a versão estável mais recente. | Foge da política 4.0. Impacto baixo: a v2 segue mantida e o runner 4.x roda a v2. | Migrar para xunit.v3 quando o bUnit e o Testcontainers estiverem em uso e a compatibilidade estiver confirmada. Decisão do Senior. | aberta
 
 ## 4. Dúvidas técnicas e bloqueios
 
@@ -41,6 +43,12 @@ DEC-NNN | data | decisão | motivo | quem decidiu
 - DEC-002 | 2026-12-08 | Todos os pacotes NuGet têm a mesma versão, calculada pelo MinVer a partir da tag `vX.Y.Z`. | Evita matriz de compatibilidade entre pacotes. | Senior / Robson
 - DEC-003 | 2026-12-08 | O CI começa só com build, test e pack do .NET. Cada task adiciona o passo da pasta que criar (Go, template etc.). | YAGNI. | Senior
 
+- DEC-004 | 2026-12-08 | O campo 01 do payload (point of initiation) é emitido com `11` (estático reutilizável). | O Senior listou a tag 01 entre as conferidas pelo parser, sem definir o valor. O QR é estático e pode ser lido mais de uma vez. O `PixPayloadBuilder` legado usa `12` (uso único). | Pleno, a confirmar na review
+- DEC-005 | 2026-12-08 | O `nuget.config` usa `packageSourceMapping`: `Plataforma.*` vem do GitHub Packages e o resto vem do nuget.org. | Sem isso o restore consulta o GitHub, que exige credencial, para todo pacote e falha sem token. | Pleno, a confirmar na review
+
 ## 6. Pendências do Robson
 
-- [ ] Ativar a proteção da branch `main` (exigir PR e CI verde) logo depois do primeiro push.
+- [ ] Ativar a proteção da branch `main` (exigir PR e CI verde). O primeiro push já foi feito.
+- [ ] Depois do merge da Task 1, criar a tag: `git tag v0.1.0 && git push origin v0.1.0`. O `release.yml` publica o `Plataforma.Pix`.
+- [ ] Na primeira publicação, conferir no GitHub Packages que o pacote ficou ligado ao repo `plataforma`.
+- [ ] Ler o QR de demonstração (`C:\Users\FreezaTV\Desktop\prints\qr-pix-joao-maria-demo.png`) no app do banco, ou gerar um com a chave real, e anexar o print ao PR.
