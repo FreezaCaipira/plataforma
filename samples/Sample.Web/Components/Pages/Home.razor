@@ -1,0 +1,19 @@
+@page "/"
+@inject LanguagePreferenceService Language
+
+<PageTitle>@Ui["Sample.Title"]</PageTitle>
+
+<main>
+    <h1>@Ui["Sample.Title"]</h1>
+    <p>@Ui["Sample.Greeting"]</p>
+
+    <nav aria-label="@Ui["Sample.ChooseLanguage"]">
+        <span>@Ui["Sample.ChooseLanguage"]:</span>
+        <ul>
+            @foreach (var (lang, label) in Language.SupportedLanguages)
+            {
+                <li><a href="?lang=@lang" hreflang="@lang">@label</a></li>
+            }
+        </ul>
+    </nav>
+</main>
