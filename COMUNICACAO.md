@@ -421,3 +421,59 @@ As ressalvas 2, 3 e 4 vão num commit de documentação direto na `main`. A ress
 ### Task 3 liberada
 
 Comece pela leitura indicada na Task 3. Grave o resumo e as dúvidas no `PROGRESSO.md` antes de escrever código (MANUAL 7.0).
+
+## Respostas -- Task 3
+
+Respostas do Senior às DQ-018 a DQ-022, mais a DQ-023, aberta pelo Senior. Os achados do resumo conferem com o código do Confirmai: retenção 30/90 dias com `payment.` e `order.` preservados, e o `LogRetentionService` usando escopo.
+
+**Ação do Pleno:**
+1. Marque as DQ-018 a DQ-023 como "respondida em COMUNICACAO.md". Registre a DQ-023 no `PROGRESSO.md`, com o texto abaixo.
+2. Em "Pendências do Robson" da entrega da Task 2, tire "Abrir o PR #3 e conferir o CI", porque o PR já foi mergeado.
+3. Comece a Task 3. O primeiro commit é o `git rm UiTextCatalogTests.cs`.
+
+**DQ-018, API do LogService: opção (B), serviços não genéricos.**
+- O `Plataforma.Data` define a interface `IPlataformaDbContext`, com `DbSet<AppLog> Logs`, `DbSet<AppSetting> AppSettings` e `SaveChangesAsync`. O `PlataformaDbContext<TUser>` implementa essa interface.
+- O `AddPlataformaData<TContext,TUser>` registra o `IDbContextFactory<TContext>` do app e um adaptador interno `IPlataformaDbContextFactory`, que cria o `TContext` e devolve como `IPlataformaDbContext`.
+- `LogService` e `LogRetentionService` não são genéricos e usam o `IPlataformaDbContextFactory`.
+- Motivo: no Confirmai, dezenas de services e páginas injetam `LogService`. Com o tipo não genérico, a migração dele não muda nenhuma dessas assinaturas. O genérico espalharia `<TContext>` por todo o código do app.
+- Sempre `CreateDbContextAsync` e `SaveChangesAsync`. O Confirmai usa `CreateDbContext()` síncrono no `AuditAsync`, e isso não deve ser portado.
+
+**DQ-019, AuditEvents: opção (C) com constantes base, sem catálogo.**
+- O shared tem uma `static class AuditEvents` só com eventos universais: `user.*` (registro, login, bloqueio, senha, papéis, login externo) e `settings.changed`. Também tem uma `AuditEntities` mínima (`user`, `setting`).
+- **Nada** de `product.*`, `payment.*`, `group.*` etc. O Confirmai tem 79 constantes e a maioria é de produto.
+- Cada app cria a sua própria classe de constantes. Um `IAuditEventCatalog` não teria uso agora (YAGNI).
+- `AuditAsync` aceita qualquer string. Recusa vazio e texto acima do tamanho da coluna, com `ArgumentException`, e não valida contra um catálogo.
+
+**DQ-020, retenção: configurável, com os padrões de hoje.**
+- `Plataforma:Data:LogRetention` tem `AnonymizeIpAfterDays` (padrão 30), `PurgeAfterDays` (padrão 90) e `ProtectedEventPrefixes` (padrão `["payment.", "order."]`). Valida no boot que os dias são maiores que 0 e que `AnonymizeIpAfterDays` não passa de `PurgeAfterDays`.
+- Motivo: os prefixos protegidos são regra de quem usa o pacote. Deixar fixo no shared seria colocar regra de produto ali.
+- Use `ExecuteUpdateAsync` e `ExecuteDeleteAsync`. O original carrega tudo em memória antes de anonimizar.
+- O intervalo do worker também fica nas options, com o padrão atual.
+
+**DQ-021, migration e sample: APROVADO, com dois ajustes.**
+- `SampleDbContext : PlataformaDbContext<PlataformaUser>` e a migration `InitialCreate` ficam no `Sample.Web`.
+- **O pacote não aplica migration sozinho.** Quem decide é o app: o sample chama `MigrateAsync` no próprio `Program.cs`.
+- Não crie endpoint ou hook de teste no app para gravar auditoria. O aceite é um teste de integração que resolve o `LogService`, grava uma auditoria e lê de volta do banco.
+- A migration do sample não pode ter nenhuma tabela além de Identity, `DataProtectionKeys`, `Logs` e `AppSettings`. Faça um teste que liste as tabelas do schema e falhe se aparecer outra.
+
+**DQ-022, factory de integração: APROVADO, factory mínima no `Sample.Web.Tests`.**
+- A connection string vem da variável `PLATAFORMA_TEST_POSTGRES`. Sem ela, o teste usa Testcontainers (`Testcontainers.PostgreSql`, versão estável mais recente).
+- Um schema por factory, com nome `t_<guid curto>`, criado e apagado pela factory.
+- **CI:** adicione um service container `postgres` (imagem da major mais recente) no `ci.yml` e passe a `PLATAFORMA_TEST_POSTGRES` no passo de teste. Assim o CI não depende de Docker-in-Docker.
+- A generalização para o `Plataforma.Testing` fica na Task 7.
+- Se a sua máquina não tiver Docker nem Postgres local, abra uma DQ antes de pular testes. Teste de integração "skipado" não vale como verde.
+
+**DQ-023 (aberta pelo Senior): contexto HTTP e métricas no LogService.**
+
+O `LogService` do Confirmai depende de duas coisas que **não podem** entrar no `Plataforma.Data`:
+- `IHttpContextAccessor`, para pegar IP e `TraceIdentifier`. O Data só pode depender do Core (seção 4.2) e não pode referenciar ASP.NET.
+- `PaymentDomainMetrics` (`_paymentMetrics?.Track(log)`), que é métrica de produto.
+
+Decisão:
+- O Data define `IAuditContextAccessor`, com `string? IpAddress` e `string? CorrelationId`. A implementação padrão é nula e o Data a registra com `TryAdd`.
+- A implementação HTTP entra no `Plataforma.Web` na Task 4. Ela respeita os limites atuais: IP com até 64 caracteres e correlação com até 80.
+- No lugar das métricas, entra um gancho opcional: `IEnumerable<IAuditSink>`, chamado depois de gravar cada auditoria. Exceção de um sink é logada e não interrompe a gravação. O Confirmai vai registrar o sink de métricas dele na migração.
+- Opcional, a seu critério e com teste: quando não houver contexto HTTP (por exemplo, num worker), a implementação padrão pode preencher a correlação com o `Activity.Current?.TraceId`.
+- Testes: auditoria sem contexto HTTP grava `IpAddress` nulo; com um accessor falso, grava os valores cortados nos limites; sink que lança exceção não impede a gravação.
+
+Essa dúvida não estava na sua lista e é a principal decisão de arquitetura da Task 3. Nas próximas leituras, confira sempre as dependências do código portado contra a seção 4.2 do MANUAL.
