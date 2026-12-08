@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    name: Build, test e pack (.NET 10)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # o MinVer precisa das tags
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Plataforma.sln
+
+      - name: Build
+        run: dotnet build Plataforma.sln --no-restore --configuration Release --no-incremental
+
+      - name: Test
+        run: dotnet test Plataforma.sln --no-build --configuration Release
+
+      # Só valida o empacotamento. A publicação acontece no release.yml.
+      - name: Pack (validação)
+        run: dotnet pack Plataforma.sln --no-build --configuration Release --output artifacts

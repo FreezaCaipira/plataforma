@@ -1,0 +1,14 @@
+bin/
+obj/
+artifacts/
+*.nupkg
+*.snupkg
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+coverage/
+*.log
+.env
+appsettings.*.local.json

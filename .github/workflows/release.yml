@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publicar pacotes no GitHub Packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # o MinVer precisa das tags
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Plataforma.sln
+
+      - name: Build
+        run: dotnet build Plataforma.sln --no-restore --configuration Release --no-incremental
+
+      - name: Test
+        run: dotnet test Plataforma.sln --no-build --configuration Release
+
+      - name: Pack
+        run: dotnet pack Plataforma.sln --no-build --configuration Release --output artifacts
+
+      - name: Push
+        run: >
+          dotnet nuget push "artifacts/*.nupkg"
+          --source "https://nuget.pkg.github.com/FreezaCaipira/index.json"
+          --api-key "${{ secrets.GITHUB_TOKEN }}"
+          --skip-duplicate
