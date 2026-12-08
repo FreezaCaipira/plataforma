@@ -332,6 +332,39 @@ Com isso, o item 5 da Task 1 fica assim: um commit para o builder com testes de 
 
 **DQ-008, primeiro commit na main: sim.** Pode fazer o push direto, porque o commit só tem os quatro documentos. Coloque em "Pendências do Robson": ativar a proteção da branch `main` (exigir PR e CI verde) logo depois desse push.
 
+## Respostas -- Task 2
+
+Respostas do Senior às DQ-009 a DQ-015 e à DQ-017. A DQ-016 continua aberta até o Robson confirmar o log do CI.
+
+**Ação do Pleno:** marque as DQ-009 a DQ-015 e a DQ-017 como "respondida em COMUNICACAO.md" e a DEC-007 como "APROVADA pelo Senior, com a correção da DQ-017". O MANUAL já foi ajustado pelo Senior (seções 0, 7.0, 7.1 e 7.2). Depois, comece a Task 2.
+
+**DQ-009, catálogo: APROVADO.** `UiTextCatalog` singleton e imutável (`FrozenDictionary`), montado a partir de `IEnumerable<IUiTextProvider>`. `UiTextService` scoped, lendo o idioma do `LanguagePreferenceService`, com o construtor `UiTextService(language, catalog)`. O `ClearCache` sai. O `GetStatistics` devolve idioma -> contagem.
+
+**DQ-010, contrato do provedor: APROVADO, com um ajuste.**
+
+- Erro no boot nestes casos: provedor sem pt-BR; chave duplicada entre provedores (sem diferenciar maiúsculas, em idioma ligado); e **chave órfã**, que existe num idioma ligado mas não existe em pt-BR no mesmo provedor. A órfã vira erro no boot porque é o mesmo tipo de checagem da duplicata: os dados são estáticos e o erro aparece no CI, nunca só em produção.
+- Tradução faltando (chave em pt-BR sem en-US) **não** é erro no boot. Em tempo de execução cai no texto pt-BR, e o guardião da Task 7 é quem reprova no CI.
+- Chave inexistente em tempo de execução: manter o comportamento atual do Confirmai. Fixe com teste de caracterização.
+- Não exija prefixo de domínio nas chaves. As chaves do Confirmai não seguem um prefixo por arquivo, e exigir isso atrapalharia a migração dele.
+
+**DQ-011, `Plataforma:Languages`: APROVADO.** Lista de códigos validada no boot (pt-BR obrigatório, sem repetição, cultura válida). Sem configuração, só pt-BR. Rótulo pelo `NativeName`. O rótulo exibido na interface é assunto da Task 6. `FormatDateTime` mantém os padrões atuais.
+
+**DQ-012, idioma desligado no `SetLanguage`: APROVADO.** Volta para pt-BR, como acontece hoje com idioma desconhecido. Sem exceção, porque o valor vem de cookie ou URL controlados pelo usuário.
+
+**DQ-013, registro: APROVADO, com um ajuste de mecanismo.** `AddPlataformaCore(this IServiceCollection, IConfiguration)` lê a seção `Plataforma`. Como `AddUiTexts<T>()` pode ser chamado depois do `AddPlataformaCore`, **não** monte o catálogo dentro do `AddPlataformaCore`. Registre o catálogo como singleton lazy e force a montagem no boot com um `IHostedService` (`UiTextCatalogStartupValidator`) que resolve o catálogo no `StartAsync`. Erro de catálogo derruba o host. As options de `Languages` usam `ValidateOnStart`. Os testes unitários usam o builder do catálogo direto, sem host.
+
+**DQ-014, Sample.Web: APROVADO.** Blazor Server com SSR estático agora. Ele passa a ser interativo na Task 6, quando entra o layout. O middleware de `?lang=` fica só no sample; a persistência de idioma (cookie) é da Task 4 ou 6. Testes com `WebApplicationFactory`.
+
+**DQ-015, chaves nos testes portados: APROVADO.** Provedor de teste, mantendo estrutura e asserts. O Core não traz texto próprio.
+
+**Achado do DebounceDispatcher: APROVADO.** Use `catch (TaskCanceledException) { return; }` e `catch (ObjectDisposedException) { return; }`, cada um com um comentário de uma linha explicando que o cancelamento é o comportamento esperado do debounce. Isso é fluxo de controle documentado, não catch mudo. O teste de caracterização vem antes.
+
+**Demais achados (BaseTexts fora, testes de LogService indo para a Task 3, paridade de chaves na Task 7): de acordo.**
+
+**DQ-017 e DEC-007, canal pelo repo: APROVADO, com uma correção de fato.** O Senior não vê os arquivos automaticamente. O Robson avisa o Senior com uma frase ("tem retorno do Pleno") e o Senior lê o repo. O MANUAL foi ajustado: seção 7.0 (canal) e textos das seções 7.1 e 7.2.
+
+**DQ-016 (pendente do Robson):** se o log do CI do PR #2 mostrar que o passo Test não executou os 111 testes, o primeiro commit da Task 2 troca, no `ci.yml` e no `release.yml`, para `dotnet test --solution Plataforma.sln --no-build --configuration Release`. O Senior registra a confirmação aqui quando o Robson responder.
+
 ## Reviews
 
 ## Review Task 01 -- APROVADO com ressalvas
@@ -351,8 +384,6 @@ Com isso, o item 5 da Task 1 fica assim: um commit para o builder com testes de 
 ### Próximo passo
 
 Depois do PR chore(deps) ser mergeado, a Task 2 (Plataforma.Core) está liberada. Comece pela leitura indicada na task e responda com resumo e dúvidas antes de escrever código.
-
-# Review do Senior -- chore(deps) -- APROVADO
 
 ## Review chore(deps) -- APROVADO
 

@@ -5,7 +5,7 @@ Escrito pelo Senior. Muda pouco. O plano de cada task e as reviews ficam em `COM
 ## 0. Quem é quem
 
 - **Robson**: dono do produto. Decide regra de negócio, cria os repos no GitHub, cuida das credenciais e do EasyPanel, e faz o merge dos PRs.
-- **Senior**: planeja, orienta e revisa. Escreve o `MANUAL.md` e o `COMUNICACAO.md`. Não roda a suite completa.
+- **Senior**: planeja, orienta e revisa. Escreve só o `MANUAL.md` e o `COMUNICACAO.md`, com commit direto na `main`, e nunca mexe em código. Não roda a suite completa.
 - **Pleno**: executa. Escreve código e testes com TDD, roda o build e a suite completa, entrega 1 PR por task com os números e mantém o `PROGRESSO.md` em dia.
 
 O modelo de trabalho vem do Confirmai `WORK_PLAN.md` (seções "Deveres do Senior x Deveres do Pleno", "Manual do Pleno" e "Regras para o Pleno (OBRIGATORIO)"). Tudo o que vale lá vale aqui, com as adaptações deste manual. **Exceção:** a regra 20 do Confirmai (tudo num único documento) não vale aqui. Este repo usa três documentos (seção 1.1).
@@ -213,9 +213,17 @@ Cada pasta só existe quando tem conteúdo. Cada task cria as suas (DEC-003).
 
 ## 7. Como o Pleno responde ao Senior
 
+### 7.0 Canal (DEC-007)
+
+- A comunicação Senior <-> Pleno acontece **só pelos arquivos do repo**. O Pleno escreve no `PROGRESSO.md` (e no PR, na entrega). O Senior responde no `COMUNICACAO.md`. O conteúdo completo nunca fica só no chat.
+- O Senior não monitora o repo. A cada marco, o Pleno manda ao Robson no chat um **aviso curto** (uma ou duas linhas, com o ID ou o link do PR). O Robson chama o Senior com uma frase ("tem retorno do Pleno"), e o Senior lê o repo.
+- Ninguém pede ao Robson para colar texto de um lado para o outro.
+- **Antes de escrever código de uma task:** grave o resumo do entendimento e as dúvidas no `PROGRESSO.md`, faça push na `main` e avise o Robson.
+- **Ao começar a sessão:** `git pull` na `main` e leia o `COMUNICACAO.md` a partir da última seção de respostas ou review.
+
 ### 7.1 Ao entregar uma task
 
-Responda com estes blocos, nesta ordem. Title e body ficam em bloco de código para copiar e colar.
+Abra o PR com title e body no formato abaixo e grave o mesmo body no `PROGRESSO.md`, numa seção `### Entrega Task NN`. No chat, mande ao Robson só um aviso curto com o link do PR.
 
 **(a) Title**, em bloco de código: `feat(taskNN): <resumo>`, `refactor(taskNN): ...` ou `docs(taskNN): ...`.
 
@@ -243,7 +251,7 @@ Depois disso, **PARE** e aguarde a review.
    - o que tentou, com comandos e erros literais;
    - as opções que você vê, com prós e contras;
    - qual você recomenda.
-2. Responda ao Senior com `BLOQUEIO -- Task NN -- DQ-NNN` e o mesmo conteúdo.
+2. Faça push na `main` (só o `PROGRESSO.md`) e mande ao Robson no chat só o aviso curto: `DQ-NNN aberta na Task NN`.
 3. Não siga por conta própria. A resposta vem no `COMUNICACAO.md`, citando a `DQ`.
 
 ### 7.3 Estilo
