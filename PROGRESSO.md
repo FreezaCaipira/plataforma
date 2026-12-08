@@ -38,6 +38,14 @@ DQ-NNN | task | pergunta | opções | recomendação | status
 - DQ-006 | Task 1 | Fonte dos vetores de teste do Pix. | Manual do BCB; vetores conhecidos. | Manual do BCB, parser TLV independente e fonte no comentário. | respondida em COMUNICACAO.md
 - DQ-007 | Task 1 | Permissões do release e vínculo do pacote com o repo. | `packages: write` e RepositoryUrl. | Conforme resposta do Senior. | respondida em COMUNICACAO.md
 - DQ-008 | Task 1 | Push direto do primeiro commit na `main`. | Direto ou via PR. | Direto, só com os quatro documentos. | respondida em COMUNICACAO.md
+- DQ-009 | Task 2 | Substituir o cache `static` do `UiTextService`. | Manter o static (impede N provedores independentes e testes isolados); ou `UiTextCatalog` singleton montado dos `IUiTextProvider`, com construtor novo `UiTextService(language, catalog)`, `ClearCache` removido e `GetStatistics` devolvendo idioma→contagem. | Catálogo singleton. | aberta
+- DQ-010 | Task 2 | Contrato do provedor de textos. | Cada provedor exige pt-BR (senão erro no boot). Idiomas desligados são ignorados. Chave duplicada entre provedores (sem diferenciar maiúsculas, em idioma ligado) falha o boot. Chave só em en-US, sem pt-BR no mesmo provedor: erro agora, ou deixar para o guardião da Task 7. | Aceitar no Core e deixar para o guardião da Task 7. | aberta
+- DQ-011 | Task 2 | Formato de `Plataforma:Languages`. | Lista de códigos, validada no boot (pt-BR obrigatório, sem repetição, código válido no `CultureInfo`); ou lista de objetos {código, rótulo}. Sem configuração: só pt-BR. Rótulo via `NativeName`. `FormatDateTime` mantém os padrões atuais de en-US e es-ES. | Lista de códigos, rótulo pelo `NativeName`. | aberta
+- DQ-012 | Task 2 | Idioma desligado em `SetLanguage`. | Voltar para pt-BR (como idioma desconhecido hoje); ou lançar exceção. | Voltar para pt-BR. | aberta
+- DQ-013 | Task 2 | Assinatura do registro. | `AddPlataformaCore(IServiceCollection, IConfiguration)` com `ValidateOnStart` e construção eager do catálogo (duplicata derruba o boot); ou só `IServiceCollection` com `Action<>`. | Com `IConfiguration`. | aberta
+- DQ-014 | Task 2 | Forma do `Sample.Web`. | Blazor Server com SSR estático e middleware de `?lang=` só no sample, testado com `WebApplicationFactory` (Mvc.Testing 10.x); ou minimal API. | Blazor Server com SSR estático. | aberta
+- DQ-015 | Task 2 | Chaves nos testes portados. | Trocar as chaves do Confirmai por um provedor de teste, mantendo estrutura e asserts. O Core não traz texto próprio. | Provedor de teste. | aberta
+- DQ-016 | Task 2 | Resultado do passo Test do CI (`dotnet test` posicional com MTP). | Robson confirma no log do CI se os 111 testes rodaram. Se não rodaram, o primeiro commit da Task 2 usa `--solution`. | Aguardar a confirmação do Robson. | aberta
 
 ## 5. Decisões
 
