@@ -10,7 +10,7 @@ public class LogServiceTests
         var factory = TestDbFactory.Create();
         var service = new LogService(factory, NullLogger<LogService>.Instance);
 
-        await service.LogAsync("payment started", "Payment", "Warning", "user-42", TestContext.Current.CancellationToken);
+        await service.LogAsync("payment started", "Payment", "Warning", "user-42", ct: TestContext.Current.CancellationToken);
 
         await using var db = await factory.CreateDbContextAsync(TestContext.Current.CancellationToken);
         var saved = Assert.Single(db.Logs);
@@ -74,7 +74,8 @@ public class LogServiceTests
         var saved = Assert.Single(db.Logs);
         Assert.Equal(64, saved.IpAddress?.Length);
         Assert.Equal(80, saved.CorrelationId?.Length);
-        Assert.Same(saved, sink.Log);
+        Assert.Equal(saved.EventType, sink.Log?.EventType);
+        Assert.Equal(saved.EntityId, sink.Log?.EntityId);
     }
 
     [Fact]

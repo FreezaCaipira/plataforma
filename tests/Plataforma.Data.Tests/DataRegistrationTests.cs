@@ -9,6 +9,7 @@ public class DataRegistrationTests
     public void AddPlataformaData_RegistersFactoryAdapterAndServices()
     {
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddDbContextFactory<TestDbContext>(options => options.UseInMemoryDatabase("registration"));
         services.AddPlataformaData<TestDbContext, PlataformaUser>(new ConfigurationBuilder().Build());
         using var provider = services.BuildServiceProvider();

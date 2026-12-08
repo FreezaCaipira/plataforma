@@ -24,7 +24,7 @@ public class DataOptionsTests
         var validator = new LogRetentionOptionsValidator();
         var result = validator.Validate(null, new LogRetentionOptions { AnonymizeIpAfterDays = anonymize, PurgeAfterDays = purge });
 
-        Assert.Equal(ValidateOptionsResult.Failed().Failed, result.FailureMessage is null ? [] : result.Failed);
+        Assert.True(result.Failed, result.FailureMessage);
     }
 
     [Fact]
