@@ -5,10 +5,10 @@ Mantido pelo Pleno. O Senior corrige na review. Estrutura definida no `MANUAL.md
 ## 1. Estado atual
 
 - Versão publicada dos pacotes: nenhuma.
-- Última task entregue: Task 3 (`Plataforma.Data`), branch `task/03-data`, PR aguardando abertura/review. Testes 234 -> 258, build 0/0. A Task 2 continua registrada como PR #3, APROVADO com ressalvas. A tag `v0.1.0` só sai depois do print do QR no app do banco (pendência do Robson).
+- Última task entregue: Task 3 (`Plataforma.Data`), PR #4, mergeado na `main`, APROVADO com ressalvas. Testes 234 -> 258, build 0/0. Bloqueio: DQ-024 aberta. A Task 4a não começou. A tag `v0.1.0` só sai depois do print do QR no app do banco (pendência do Robson).
 - PR #2 `chore(deps): xunit.v3 e actions`: mergeado na `main`, APROVADO.
 - Task 2 (`Plataforma.Core`): PR #3 mergeado na `main`, APROVADO com ressalvas.
-- Task 3 (`Plataforma.Data`): implementação pronta na branch `task/03-data`; primeiro commit removeu o artefato apontado na review. PR aguardando abertura/review.
+- Task 3 (`Plataforma.Data`): PR #4 mergeado, APROVADO com ressalvas. Ressalvas 3 a 7 vão para a Task 4a, e a 2 (esta entrega) foi feita agora.
 - CI: o Robson confirmou que o passo Test do PR #2 executa os testes (DQ-016). O comando `dotnet test Plataforma.sln --no-build` fica como está.
 
 ## 2. Linha do tempo
@@ -19,7 +19,7 @@ Task NN | PR #X | data | veredito | testes antes -> depois | resumo de 1 linha
 - Task 01 | PR #1 | 2026-12-08 | APROVADO com ressalvas | 0 -> 111 | Esqueleto do repo, CI e release, e `Plataforma.Pix` (PixStaticPayload, PixKeyValidator, ImageSignatureValidator).
 - chore(deps) | PR #2 | 2026-12-08 | APROVADO | 111 -> 111 | xunit.v3 4.0.4 com Microsoft.Testing.Platform, actions/checkout@v7 e actions/setup-dotnet@v6.
 - Task 02 | PR #3 | 2026-12-08 | APROVADO com ressalvas | 111 -> 234 | `Plataforma.Core` (i18n por provedores, idiomas por configuração, LocalUrls, DebounceDispatcher, PiiSanitizer) e `Sample.Web`.
-- Task 03 | PR (a abrir) | 2026-12-08 | aguardando review | 234 -> 258 | `Plataforma.Data`, auditoria, retenção, migration do sample e integração Postgres por schema.
+- Task 03 | PR #4 | 2026-12-08 | APROVADO com ressalvas (ressalva 1 bloqueia a Task 4 até a DQ-024) | 234 -> 258 | `Plataforma.Data`, auditoria, retenção, migration do sample e integração Postgres por schema.
 
 ### Entrega Task 02
 
@@ -61,7 +61,7 @@ Sample.Web em 390px e 1366px, em pt-BR e en-US, com Edge headless. Prints em C:\
 DEC-008 (APROVADA), DT-004, DT-005. DQ-009 a DQ-023 respondidas antes do código.
 
 ### Pendências do Robson
-- Task 3 pronta na branch `task/03-data`; o primeiro commit removeu `UiTextCatalogTests.cs`.
+- Task 3 mergeada (PR #4). O primeiro commit removeu `UiTextCatalogTests.cs`.
 - Continuam abertas: proteção da `main`, print do QR no app do banco e a tag `v0.1.0`.
 
 ### Arquivos principais
@@ -85,6 +85,53 @@ Achados:
 - O artefato `UiTextCatalogTests.cs` está na raiz e será removido no primeiro commit da branch da Task 3, como pediu a review.
 
 Respostas das DQ-018 a DQ-023 incorporadas do `COMUNICACAO.md` (commit 1f1d532). A Task 3 está liberada. Decisões incorporadas: serviços usam `IPlataformaDbContextFactory`; retenção usa options configuráveis e operações em lote; o sample aplica a migration; a factory de integração fica no sample nesta task; contexto HTTP e métricas ficam desacoplados por accessor e sinks.
+### Entrega Task 03
+
+Registro feito pelo Pleno a pedido da review (ressalva 2). O PR #4 foi mergeado em `80a010d`.
+
+```
+## Task 03 -- Plataforma.Data
+
+### O que foi feito
+- chore(task03): removido o artefato `UiTextCatalogTests.cs` da raiz (review da Task 2).
+- test(task03): testes de modelo, auditoria, retenção, options, registro e integração.
+- feat(task03): `Plataforma.Data` com `PlataformaUser`, `PlataformaDbContext<TUser>`, `AppLog`, `AppSetting`, `IPlataformaDbContextFactory`, `LogService`, `AuditEvents` universais e `LogRetentionService`.
+- feat(task03): auditoria desacoplada de ASP.NET por `IAuditContextAccessor` e `IAuditSink`; retenção configurável em `Plataforma:Data:LogRetention`, com operações em lote.
+- feat(task03): `SampleDbContext`, migration `InitialCreate`, auditoria e retenção verificadas no Postgres com schema isolado por factory.
+- chore(task03): CI e release com service container Postgres 18 e `PLATAFORMA_TEST_POSTGRES`.
+
+### Build
+0 Warning(s) / 0 Error(s)
+
+### Testes
+Antes: Test run summary: Passed! total: 234, failed: 0, succeeded: 234, skipped: 0
+Depois: Test run summary: total: 258, failed: 0, succeeded: 258, skipped: 0
+(Conferido de novo na `main` em 258 testes, com Postgres 18 local via `PLATAFORMA_TEST_POSTGRES`.)
+
+### Falhas ambientais
+A primeira execução da integração tentou Testcontainers e falhou porque o Docker não estava disponível. A execução final usou o Postgres 18 local. O CI usa o service container Postgres 18.
+
+### Verificação visual
+Sem UI nesta task.
+
+### Desvios do plano
+- A factory genérica fica para a Task 7. Esta task criou a factory mínima em `Sample.Web.Tests` (DQ-022).
+- O pacote não aplica migration sozinho. O `Sample.Web` chama `MigrateAsync` (DQ-021).
+- `LogService` e `LogRetentionService` não são genéricos (DQ-018).
+- `AuditEvents` tem só eventos universais (DQ-019).
+
+### Registros no PROGRESSO.md
+DQ-018 a DQ-024, DT-004, DT-005, DT-006, DEC-008.
+
+### Pendências do Robson
+- Nenhuma específica da Task 3. Continuam abertas: proteção da `main`, print do QR no app do banco e a tag `v0.1.0`.
+
+### Arquivos principais
+- src/Plataforma.Data/*, tests/Plataforma.Data.Tests/*
+- samples/Sample.Web/Data/*, samples/Sample.Web.Tests/{SampleDataWebAppFactory,SampleDataIntegrationTests}.cs
+- .github/workflows/{ci,release}.yml
+```
+
 ## 3. Dívidas técnicas
 
 DT-NNN | origem (task/arquivo) | descrição | impacto | proposta | status
@@ -94,6 +141,7 @@ DT-NNN | origem (task/arquivo) | descrição | impacto | proposta | status
 - DT-003 | Task 1 (review) / `.github/workflows` | Os workflows usam `actions/checkout@v4` e `actions/setup-dotnet@v4`. | Política 4.0: usar a major estável mais recente. Impacto baixo. | Conferir a major mais recente de cada action e atualizar, junto com a DT-002. | resolvida no PR #2
 
 - DT-004 | Task 2 / `UiTextService.FormatDateTime` | Os padrões de data só têm variações para en-US e es-ES; qualquer outro idioma ligado em `Plataforma:Languages` usa os padrões e a cultura pt-BR. | Hoje não há outro idioma, então nenhum impacto. Ligar, por exemplo, fr-FR mostraria datas em pt-BR. | Quando o primeiro idioma novo for ligado, trocar os `switch` por padrões vindos da cultura do idioma. | aberta
+- DT-006 | Task 3 (review) / `DbContextFactoryAdapter` e `AddPlataformaData` | O adaptador é singleton e exige que o `IDbContextFactory<TContext>` do app também seja singleton. O Confirmai registra a factory como `Scoped`. | Na migração do Confirmai, o registro falha na validação de escopo. | Documentar no XML do `AddPlataformaData`. Teste com `ValidateScopes = true` na Task 4a. | planejada na migração do Confirmai
 - DT-005 | Task 2 / `UiTextService.Get` | Placeholders diferentes entre idiomas podem causar `FormatException` em tempo de execução quando `string.Format` recebe argumentos. | Uma tradução inconsistente pode quebrar a tela. | O guardião de paridade da Task 7 confere que os índices `{n}` de cada chave são iguais em todos os idiomas ligados. | planejada na Task 7
 
 ## 4. Dúvidas técnicas e bloqueios
@@ -125,6 +173,14 @@ DQ-NNN | task | pergunta | opções | recomendação | status
 - DQ-021 | Task 3 | Migration e sample da aceitação. | Adicionar `SampleDbContext : PlataformaDbContext<PlataformaUser>` e migration `InitialCreate` no `Sample.Web`; ou criar um sample separado de Data. | Adicionar o contexto e a migration no `Sample.Web`, aplicar `Database.MigrateAsync` no boot de teste e gravar uma auditoria em um endpoint/test hook. | respondida em COMUNICACAO.md
 - DQ-022 | Task 3 | Infraestrutura de integração Postgres. | Factory específica de `Sample.Web.Tests` agora; ou já criar a `IntegrationTestWebAppFactory<TProgram,TContext>` genérica da Task 7. | Nesta task, criar somente a factory mínima necessária ao sample e ao schema isolado; generalizar para `Plataforma.Testing` na Task 7. | respondida em COMUNICACAO.md
 - DQ-023 | Task 3 | Dependências do `LogService` que não podem entrar no `Plataforma.Data`. | Manter `IHttpContextAccessor` e `PaymentDomainMetrics`; ou separar contexto HTTP em `IAuditContextAccessor` e métricas em `IEnumerable<IAuditSink>`. | `IAuditContextAccessor` com implementação nula no Data, implementação HTTP no Web (Task 4), e sinks opcionais chamados depois da gravação, sem deixar falha do sink impedir a auditoria. | respondida em COMUNICACAO.md
+- DQ-024 | Task 3 | Teste de retenção em Postgres apareceu ausente na cópia local (ressalva 1 da review). | (A) manter o teste `Sample_RetentionAnonymizesAndPurgesLogsInPostgres` e tratar a ausência como erro de cópia local; (B) remover o teste e cobrir só com SQLite (não recomendado: SQLite não prova a tradução da lista de prefixos em SQL). | Opção A. O teste está restaurado do commit e passa no Postgres. Pergunta: com essa evidência, confirmo o bloqueio resolvido e a Task 4a pode começar? | aberta (aguarda resposta do Senior no COMUNICACAO.md)
+  - O que estava fazendo: conferindo a ressalva 1 da review da Task 3 antes de abrir a Task 4.
+  - O que tentei: `git status` e `git diff` na cópia local mostraram `SampleDataIntegrationTests.cs` sem o teste de retenção. O mesmo arquivo tem o teste no commit `72b2afa` e na `main` (`80a010d`). Não removi o teste de propósito e não sei dizer como a cópia local ficou sem ele. Restaurei com `git checkout -- samples/Sample.Web.Tests/SampleDataIntegrationTests.cs`, que é a versão commitada. Não houve alteração no código de produção.
+  - Saída literal no Postgres 18 local (`PLATAFORMA_TEST_POSTGRES`), com o teste restaurado:
+    - `dotnet test samples\Sample.Web.Tests\Sample.Web.Tests.csproj --no-build --filter "FullyQualifiedName~Sample_RetentionAnonymizesAndPurgesLogsInPostgres"` -> `total: 1`, `failed: 0`, `succeeded: 1`.
+    - Classe `SampleDataIntegrationTests` (2 testes) -> `total: 2`, `failed: 0`, `succeeded: 2`.
+  - Suite completa na `main`, depois do restauro: `Test run summary` com `total: 258`, `failed: 0`, `succeeded: 258`, `skipped: 0`. Build Release: `0 Warning(s)` / `0 Error(s)`.
+  - Não comecei a Task 4a. Aguardo a resposta à DQ-024.
 ### Task 2: resumo do Pleno e achados da leitura (antes de qualquer código)
 
 Entendimento: o `Plataforma.Core` não referencia outro pacote Plataforma e usa só `Microsoft.Extensions.*`. Porta `UiTextService`, `LanguagePreferenceService`, `PiiSanitizer`, `LocalUrls` e `DebounceDispatcher`, com os mesmos nomes e o mesmo uso (`@Ui["X.Y"]`, `_ui.Get`, indexador, `FormatDateTime`, `ContainsKey`, `GetAllKeys`). Cada pacote e cada app registra seus textos com `AddUiTexts<TProvider>()`. Os idiomas ligados vêm de `Plataforma:Languages`, com pt-BR como base. O `Sample.Web` mostra o mesmo texto em pt-BR e en-US. TDD: caracterização primeiro no código portado, teste primeiro no código novo.
