@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Plataforma.Core</PackageId>
+    <RootNamespace>Plataforma.Core</RootNamespace>
+    <Description>Núcleo da plataforma: i18n por provedores de texto, preferência de idioma, sanitização de PII, URLs locais e debounce.</Description>
+    <PackageTags>i18n;localization;plataforma</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Plataforma.Core.Tests" />
+  </ItemGroup>
+
+</Project>
