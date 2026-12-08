@@ -7,7 +7,7 @@ Mantido pelo Pleno. O Senior corrige na review. Estrutura definida no `MANUAL.md
 - Versão publicada dos pacotes: nenhuma.
 - Última task entregue: Task 1 (PR #1, mergeado na `main`, APROVADO com ressalvas). O pacote `Plataforma.Pix` está pronto. A tag `v0.1.0` só sai depois do print do QR no app do banco (pendência do Robson).
 - PR #2 `chore(deps): xunit.v3 e actions`: mergeado na `main`, APROVADO.
-- Task 2 (`Plataforma.Core`): entregue na branch `task/02-core`, PR aberto pelo Robson, aguardando review. Detalhes em "Entrega Task 02" (seção 2).
+- Task 2 (`Plataforma.Core`): PR #3 mergeado na `main`, APROVADO com ressalvas. A Task 3 está liberada. A ressalva do artefato `UiTextCatalogTests.cs` será o primeiro commit da Task 3.
 - CI: o Robson confirmou que o passo Test do PR #2 executa os testes (DQ-016). O comando `dotnet test Plataforma.sln --no-build` fica como está.
 
 ## 2. Linha do tempo
@@ -17,7 +17,7 @@ Task NN | PR #X | data | veredito | testes antes -> depois | resumo de 1 linha
 - 2026-12-08 | docs | commit de documentação direto na `main` (MANUAL, COMUNICACAO, PROGRESSO, README), commit 81944f9.
 - Task 01 | PR #1 | 2026-12-08 | APROVADO com ressalvas | 0 -> 111 | Esqueleto do repo, CI e release, e `Plataforma.Pix` (PixStaticPayload, PixKeyValidator, ImageSignatureValidator).
 - chore(deps) | PR #2 | 2026-12-08 | APROVADO | 111 -> 111 | xunit.v3 4.0.4 com Microsoft.Testing.Platform, actions/checkout@v7 e actions/setup-dotnet@v6.
-- Task 02 | PR (a abrir) | 2026-12-08 | aguardando review | 111 -> 234 | `Plataforma.Core` (i18n por provedores, idiomas por configuração, LocalUrls, DebounceDispatcher, PiiSanitizer) e `Sample.Web`.
+- Task 02 | PR #3 | 2026-12-08 | APROVADO com ressalvas | 111 -> 234 | `Plataforma.Core` (i18n por provedores, idiomas por configuração, LocalUrls, DebounceDispatcher, PiiSanitizer) e `Sample.Web`.
 
 ### Entrega Task 02
 
@@ -59,7 +59,8 @@ Sample.Web em 390px e 1366px, em pt-BR e en-US, com Edge headless. Prints em C:\
 DEC-008, DT-004. DQ-009 a DQ-017 respondidas antes do código.
 
 ### Pendências do Robson
-- Abrir o PR e conferir o CI.
+- Task 3 liberada. Primeiro commit: remover `UiTextCatalogTests.cs` da raiz (`git rm UiTextCatalogTests.cs`).
+- Abrir o PR #3 e conferir o CI.
 - Continuam abertas: proteção da `main`, print do QR no app do banco e a tag `v0.1.0`.
 
 ### Arquivos principais
@@ -79,6 +80,7 @@ DT-NNN | origem (task/arquivo) | descrição | impacto | proposta | status
 - DT-003 | Task 1 (review) / `.github/workflows` | Os workflows usam `actions/checkout@v4` e `actions/setup-dotnet@v4`. | Política 4.0: usar a major estável mais recente. Impacto baixo. | Conferir a major mais recente de cada action e atualizar, junto com a DT-002. | resolvida no PR #2
 
 - DT-004 | Task 2 / `UiTextService.FormatDateTime` | Os padrões de data só têm variações para en-US e es-ES; qualquer outro idioma ligado em `Plataforma:Languages` usa os padrões e a cultura pt-BR. | Hoje não há outro idioma, então nenhum impacto. Ligar, por exemplo, fr-FR mostraria datas em pt-BR. | Quando o primeiro idioma novo for ligado, trocar os `switch` por padrões vindos da cultura do idioma. | aberta
+- DT-005 | Task 2 / `UiTextService.Get` | Placeholders diferentes entre idiomas podem causar `FormatException` em tempo de execução quando `string.Format` recebe argumentos. | Uma tradução inconsistente pode quebrar a tela. | O guardião de paridade da Task 7 confere que os índices `{n}` de cada chave são iguais em todos os idiomas ligados. | planejada na Task 7
 
 ## 4. Dúvidas técnicas e bloqueios
 
@@ -119,7 +121,7 @@ Respostas do Senior (COMUNICACAO.md, "Respostas -- Task 2", commit 93bd093) inco
 - DQ-009: `UiTextCatalog` singleton imutável (`FrozenDictionary`), montado de `IEnumerable<IUiTextProvider>`.
 - DQ-013: o catálogo não é montado dentro do `AddPlataformaCore`. Singleton lazy e um `IHostedService` (`UiTextCatalogStartupValidator`) que resolve o catálogo no `StartAsync` e derruba o host. As options de `Languages` usam `ValidateOnStart`. Testes unitários usam o builder do catálogo direto.
 - Debounce: `catch (TaskCanceledException) { return; }` e `catch (ObjectDisposedException) { return; }`, cada um com comentário de uma linha. Teste de caracterização antes.
-- DQ-016 segue aberta (Robson). Evidência que levantei pela API pública do GitHub: nos runs do PR #2 (23b73cd) e do merge (ce7636c) o passo Test terminou com sucesso em 2 s, parecido com a execução local dos 111 testes (2,7 s). O MTP sai com erro quando nenhum teste roda. Não consegui ler o log (a API pede autenticação). Não é a confirmação que o Senior pediu.
+- DQ-016 foi respondida pelo Robson: o log do CI mostra os mesmos 111 testes da execução local; o comando posicional permanece.
 
 ## 5. Decisões
 
@@ -131,8 +133,8 @@ DEC-NNN | data | decisão | motivo | quem decidiu
 
 - DEC-004 | 2026-12-08 | O campo 01 do payload (point of initiation) é emitido com `11` (estático reutilizável). | O Senior listou a tag 01 entre as conferidas pelo parser, sem definir o valor. O QR é estático e pode ser lido mais de uma vez. O `PixPayloadBuilder` legado usa `12` (uso único). | Pleno. APROVADA pelo Senior na review da Task 1.
 - DEC-005 | 2026-12-08 | O `nuget.config` usa `packageSourceMapping`: `Plataforma.*` vem do GitHub Packages e o resto vem do nuget.org. | Sem isso o restore consulta o GitHub, que exige credencial, para todo pacote e falha sem token. | Pleno. APROVADA pelo Senior na review da Task 1.
-- DEC-008 | 2026-12-08 | As configurações de projeto de teste (xunit.v3, `OutputType` Exe, `Using Xunit`) ficam em `build/Tests.props`, importado por `tests/Directory.Build.props` e por `samples/Sample.Web.Tests/Directory.Build.props`. | `samples/Sample.Web.Tests` não está sob `tests/` e não herdava a configuração. Evita duplicar o conteúdo. | Pleno, a confirmar na review
-- DEC-007 | 2026-12-08 | Canal de comunicação Pleno <-> Senior é o repo. O Pleno registra dúvidas, bloqueios, resumos e entregas em `PROGRESSO.md` (e, na entrega, no PR) e faz push na `main`. O Senior vê os arquivos alterados automaticamente e responde no `COMUNICACAO.md`. O Pleno não pede ao Robson para colar texto nem para avisar o Senior. O Pleno também informa o Robson no chat a cada marco (dúvida aberta, bloqueio, PR aberto, task parada esperando review), com um resumo curto e o link do PR. Na entrega de uma task, o Pleno manda ao Robson no chat o title e o body do PR em blocos de código, para ele colar no GitHub (o Pleno não abre o PR), além de gravar o mesmo body em "Entrega Task NN" neste arquivo. Esse aviso ao Robson é só para ele acompanhar: a comunicação com o Senior acontece pelos arquivos, e o conteúdo completo nunca fica só no chat. | Erro do Pleno registrado: na Task 2 o resumo e as dúvidas ficaram só no chat, sem registro no repo, e o Pleno disse ao Robson que ele precisava colar o texto para o Senior. Isso contradiz o fluxo, que existe para o Robson não repassar mensagens. Corrigido no commit 44f9601 (DQ-009 a DQ-016 e resumo no PROGRESSO). O MANUAL 7.1 e 7.2 ainda dizem "responda ao Senior" (chat): ajuste pedido na DQ-017. | Robson (alinhamento), registrado pelo Pleno. APROVADA pelo Senior, com a correção da DQ-017: o Senior não vê os arquivos automaticamente. A cada marco o Pleno manda ao Robson um aviso curto no chat (ID ou link do PR), o Robson chama o Senior com uma frase, e o Senior lê o repo. Ver MANUAL 7.0.
+- DEC-008 | 2026-12-08 | As configurações de projeto de teste (xunit.v3, `OutputType` Exe, `Using Xunit`) ficam em `build/Tests.props`, importado por `tests/Directory.Build.props` e por `samples/Sample.Web.Tests/Directory.Build.props`. | `samples/Sample.Web.Tests` não está sob `tests/` e não herdava a configuração. Evita duplicar o conteúdo. | Pleno. APROVADA pelo Senior na review da Task 2.
+- DEC-007 | 2026-12-08 | Canal de comunicação Pleno <-> Senior é o repo. O Pleno registra dúvidas, bloqueios, resumos e entregas no `PROGRESSO.md` e faz push. O Senior responde no `COMUNICACAO.md`. O Senior não monitora o repo: em cada marco, o Pleno manda ao Robson um aviso curto, e o Robson chama o Senior para ler o repo. Na entrega, o Pleno manda ao Robson o title, o body em bloco de código e o link de criação do PR; o Robson abre o PR. O conteúdo completo fica nos arquivos, não só no chat. | Erro do Pleno na Task 2: disse ao Robson que ele precisava colar texto para o Senior. Corrigido pelo registro das DQ-009 a DQ-016 e do resumo no `PROGRESSO.md`. APROVADA pelo Senior na review da Task 2, conforme MANUAL 7.0 e 7.1.
 - DEC-006 | 2026-12-08 | O `global.json` opta pelo Microsoft.Testing.Platform (`"test": {"runner": "Microsoft.Testing.Platform"}`). Os projetos de teste usam `xunit.v3` com `OutputType` Exe, sem `Microsoft.NET.Test.Sdk` nem `xunit.runner.visualstudio`. | O .NET 10 SDK recusa o alvo VSTest com o xunit.v3 (erro do Microsoft.Testing.Platform.MSBuild). A saída final do `dotnet test` passa a ser o bloco `Test run summary` (total, failed, succeeded), e não a linha `Failed: N, Passed: N, Total: N`. | Pleno, para a DT-002. APROVADA pelo Senior na review do chore(deps).
 
 ## 6. Pendências do Robson
