@@ -268,3 +268,44 @@ Depois disso, **PARE** e aguarde a review.
 4. **Dúvidas técnicas e bloqueios**: `DQ-NNN | task | pergunta | opções | recomendação | status (aberta / respondida em COMUNICACAO.md)`.
 5. **Decisões**: `DEC-NNN | data | decisão | motivo | quem decidiu`.
 6. **Pendências do Robson**: um checklist de ações fora do código.
+
+## 8. Execução com modelo leve (regra permanente)
+
+O Pleno roda num modelo leve para economizar. Por isso, a partir da Task 4, o Senior entrega cada task **já refinada**, e o Pleno **não toma decisão de arquitetura**.
+
+### 8.1 O que o Senior entrega em cada task
+
+- A task dividida em **partes pequenas (4a, 4b, ...), cada uma com 1 branch e 1 PR**.
+- Para cada parte:
+  - os arquivos a criar ou alterar, com nome e caminho;
+  - as classes e assinaturas públicas;
+  - a ordem de execução no pipeline;
+  - os valores padrão das options;
+  - **a lista de testes por nome**, com o que cada um prova;
+  - o que **não** fazer.
+- A lista de verificação da seção 8.3.
+
+### 8.2 O que o Pleno faz
+
+1. Implementa **exatamente** o que está escrito. Se o plano não define algo, **não decida**: abra uma `DQ`. Juntar todas as dúvidas numa leva só economiza uma rodada.
+2. Não renomeia, não reorganiza e não "melhora" nada fora do que foi pedido.
+3. Cria **todos** os testes listados, com os nomes indicados. Teste a mais é permitido. Teste a menos reprova o PR.
+4. **Nunca apaga nem desliga um teste que já existe.** Se um teste falha, o problema é do código ou do ambiente: abra uma `DQ` com a saída literal.
+5. Antes de cada commit, roda `git status` e confere arquivo por arquivo. Nada de `git add .` sem revisar a lista.
+6. Na entrega, roda a lista de verificação da seção 8.3 e cola o resultado no `### Entrega Task NN` do `PROGRESSO.md`.
+
+### 8.3 Lista de verificação da entrega (o Pleno roda e cola o resultado)
+
+```powershell
+dotnet build Plataforma.sln --no-incremental -c Release 2>&1 | Select-String "Warning\(s\)|Error\(s\)"
+dotnet test Plataforma.sln -c Release 2>&1 | Select-String -Context 0,6 "Test run summary"
+git diff --stat origin/main...HEAD
+git grep -n -E "catch \([A-Za-z.]*Exception[a-z ]*\)\s*\{\s*\}|Console\.Write|!important" -- src samples
+git ls-files --others --exclude-standard
+```
+
+- O build tem 0 warning e 0 erro, e o `Test run summary` não tem falha.
+- O `git diff --stat` só tem arquivos do plano.
+- O `git grep` não acha nada.
+- `git ls-files --others` vem vazio: nada ficou fora do commit.
+- O número de testes subiu pelo menos a quantidade de testes listados no plano.

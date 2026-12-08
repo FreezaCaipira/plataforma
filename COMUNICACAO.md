@@ -506,4 +506,141 @@ Essa dúvida não estava na sua lista e é a principal decisão de arquitetura d
 
 ### Task 4 (liberada depois da resposta à DQ-024)
 
-Comece pela leitura indicada na Task 4. Grave o resumo e as dúvidas no `PROGRESSO.md` antes de escrever código (MANUAL 7.0). Na leitura, confira as dependências de cada trecho portado do `Program.cs` do Confirmai contra a seção 4.2 do MANUAL. Liste no resumo o que fica de fora por ser regra de produto, como o Google Maps na CSP, o mTLS da EfiBank e o mapeamento `.lua`.
+A Task 4 foi refinada pelo Senior para execução com modelo leve. O plano está em "Task 4 refinada", logo abaixo, e substitui o plano original da Task 4. Siga o MANUAL seção 8.
+
+## Task 4 refinada -- `Plataforma.Web`, parte 1
+
+Três partes, cada uma com **1 branch e 1 PR, na ordem**: 4a, depois 4b, depois 4c. Cada parte só começa depois da review da anterior. Não é preciso gravar resumo antes do código: o plano já está fechado. Se algo não estiver definido aqui, abra uma `DQ`.
+
+**Fora da Task 4 (não portar):** CSP do Google Maps; mTLS e webhook da EfiBank; mapeamento `.lua` do `UseStaticFiles`; limiter `integration` e `ApiKeyAuth`; `PaymentDomainMetrics` e `OperationalMetrics`; Identity, cookie e Google (Task 5); layout (Task 6); endpoints de produto (`/api/pix-proof` e similares); seed.
+
+### Parte 4a -- ressalvas da Task 3 (branch `chore/task03-ressalvas`)
+
+Faça exatamente as ressalvas 3 a 7 da "Review Task 03". Testes obrigatórios, em `tests/Plataforma.Data.Tests`:
+- `AuditAsync_MetadataQueNaoSerializa_GravaComMetadataNulaEEmiteWarning`: metadata com ciclo de referência. A auditoria é gravada, `MetadataJson` fica nulo e o logger recebe um warning com o nome do tipo.
+- `AddPlataformaData_ChamadoDuasVezes_RegistraUmWorkerDeRetencao`: conta os `IHostedService` do tipo `LogRetentionService`, que devem ser 1.
+- `AddPlataformaData_ComValidateScopes_ResolveAFactory`: `BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true })` com `AddDbContextFactory` padrão resolve `IPlataformaDbContextFactory`.
+- `DataRegistrationTests` passa a usar SQLite, e o pacote InMemory sai.
+
+### Parte 4b -- hospedagem, segurança e observabilidade (branch `task/04b-web-host`)
+
+**Projeto:** `src/Plataforma.Web/Plataforma.Web.csproj`, com `Sdk="Microsoft.NET.Sdk.Razor"`, `<FrameworkReference Include="Microsoft.AspNetCore.App" />` e referências a `Plataforma.Core` e `Plataforma.Data`. Testes em `tests/Plataforma.Web.Tests`.
+
+**Pacotes** (versão estável mais recente no `Directory.Packages.props`): `Serilog.AspNetCore`, `Serilog.Sinks.File`, `Serilog.Sinks.OpenTelemetry`, `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Exporter.OpenTelemetryProtocol`, `OpenTelemetry.Instrumentation.AspNetCore` e `OpenTelemetry.Instrumentation.Http`.
+
+**Options** (`Plataforma:Web`, classe `PlataformaWebOptions`, com `ValidateOnStart`):
+
+| Propriedade | Padrão | Validação |
+|---|---|---|
+| `ServiceName` | nenhum | obrigatório, não vazio |
+| `Csp.ScriptSources`, `Csp.StyleSources`, `Csp.FontSources`, `Csp.ImgSources`, `Csp.ConnectSources`, `Csp.FormActions` | listas vazias | cada item começa com `https://` e não tem espaço nem `;` |
+| `ForwardedHeaders.TrustAllProxies` | `false` | nenhuma |
+| `RateLimit.Auth.PermitLimit` / `RateLimit.Auth.WindowSeconds` | 20 / 60 | maior que 0 |
+| `RateLimit.Webhook.PermitLimit` / `RateLimit.Webhook.WindowSeconds` | 30 / 60 | maior que 0 |
+| `Compression.EnableForHttps` | `false` | nenhuma |
+| `Otel.Endpoint`, `Otel.Headers`, `Otel.Environment`, `Otel.Meters` (lista) | vazio, vazio, `production`, vazia | `Endpoint` vazio ou URI absoluta |
+
+Motivos dos padrões diferentes do Confirmai:
+- `TrustAllProxies` vem `false`, porque confiar em qualquer proxy é decisão do app que roda atrás do proxy do EasyPanel. O template (Task 8) liga.
+- `EnableForHttps` vem `false`, porque compressão em HTTPS de página com token antiforgery abre o ataque BREACH. Os arquivos estáticos já saem comprimidos pelo `MapStaticAssets`.
+
+**API pública:**
+- `WebApplicationBuilder AddPlataformaWeb(this WebApplicationBuilder builder)`: registra as options, o Serilog (Console, File em `logs/{ServiceName}-.log` com 30 dias, e OTLP só com `Endpoint`), o OTel (traces e métricas só com `Endpoint`, com os meters de `Otel.Meters`, e o filtro de `/health`, `/_framework` e `/_blazor`), o rate limiter (políticas `"auth"` e `"webhook"`, 429, `QueueLimit` 0), a compressão, o `AddHealthChecks()` e o `HttpAuditContextAccessor`.
+- `WebApplication UsePlataformaWeb(this WebApplication app)`: monta o pipeline na ordem abaixo.
+- `string? HttpContext.GetCspNonce()`: extensão que lê `Items["csp-nonce"]`.
+- Constantes públicas `PlataformaRateLimitPolicies.Auth = "auth"` e `PlataformaRateLimitPolicies.Webhook = "webhook"`.
+
+**`HttpAuditContextAccessor`:** registre com `services.Replace(ServiceDescriptor.Singleton<IAuditContextAccessor, HttpAuditContextAccessor>())`. Assim ele vence o `TryAdd` do Data em qualquer ordem de chamada. `IpAddress` vem de `Connection.RemoteIpAddress` e `CorrelationId` de `TraceIdentifier`. Os limites de 64 e 80 caracteres já são aplicados pelo `LogService`.
+
+**Ordem do pipeline em `UsePlataformaWeb`** (não mude):
+1. Fora de Development: `UseExceptionHandler("/error")` e `UseHsts()`.
+2. `UseForwardedHeaders` com `XForwardedFor | XForwardedProto`. Com `TrustAllProxies`, limpa `KnownNetworks` e `KnownProxies`.
+3. Fora de Development: `UseHttpsRedirection()`.
+4. Fora de Development: `UseResponseCompression()`.
+5. Middleware de headers, abaixo.
+6. `UseRateLimiter()`.
+7. `MapHealthChecks("/health")`.
+
+O app continua responsável por `UseStaticFiles`, autenticação, mapeamento de rotas e a página `/error`.
+
+**Middleware de headers** (copie os valores do `Program.cs` do Confirmai, seção "S-2"):
+- Nonce de 16 bytes aleatórios em base64 em `Items["csp-nonce"]`, um por requisição.
+- `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+- CSP base:
+  - `default-src 'self'`;
+  - `script-src 'self' 'nonce-{n}'` + `ScriptSources`;
+  - `style-src 'self' 'unsafe-inline'` + `StyleSources`;
+  - `font-src 'self'` + `FontSources`;
+  - `img-src 'self' data: blob:` + `ImgSources`;
+  - `connect-src 'self' wss:` (+ `ws:` só em Development) + `ConnectSources`;
+  - `frame-ancestors 'none'`;
+  - `base-uri 'self'`;
+  - `form-action 'self'` + `FormActions`.
+- Nenhuma origem externa é fixa no código. O Google Fonts e o cdnjs que o Confirmai usa entram pela configuração do app.
+
+**Testes obrigatórios** em `tests/Plataforma.Web.Tests`, com `WebApplicationFactory` sobre um host mínimo de teste dentro do próprio projeto, sem usar o `Sample.Web`:
+- `Headers_ResponseTemOsQuatroHeadersDeSeguranca`
+- `Csp_TemNonceDiferenteACadaRequisicao`
+- `Csp_NonceDoHeaderIgualAoDeGetCspNonce`
+- `Csp_IncluiOrigensConfiguradas`
+- `Csp_SemConfiguracao_NaoTemOrigemExterna`
+- `Csp_WsSoEmDevelopment`
+- `Options_SemServiceName_DerrubaOBoot`
+- `Options_OrigemSemHttps_DerrubaOBoot`
+- `Options_OrigemComPontoEVirgula_DerrubaOBoot`
+- `RateLimit_Auth_DevolveHttp429AposOLimite` (configure `PermitLimit` 2 no teste)
+- `Health_Devolve200`
+- `ForwardedHeaders_SemTrustAll_IgnoraXForwardedProto`
+- `ForwardedHeaders_ComTrustAll_UsaXForwardedProto`
+- `AuditContext_RegistradoAntesOuDepoisDoData_UsaOHttp` (duas ordens de chamada)
+- `AuditContext_PreencheIpECorrelacaoDaRequisicao`
+- `Otel_SemEndpoint_NaoRegistraExportador`
+
+**Sample:** `Sample.Web` passa a chamar `builder.AddPlataformaWeb()` e `app.UsePlataformaWeb()`, com `ServiceName` no `appsettings.json`. Os testes atuais do sample continuam verdes.
+
+**Não fazer:** cookie de idioma, Identity, páginas e layout; nenhuma origem externa fixa; nenhum `catch` mudo.
+
+### Parte 4c -- storage (branch `task/04c-storage`)
+
+Implemente a seção 4.5 do MANUAL, com estes detalhes fechados:
+- **Pacote de imagem:** `SixLabors.ImageSharp` (versão estável mais recente). Registre a `DEC-009`: a licença Six Labors Split permite uso gratuito com receita bruta anual abaixo de US$ 1 milhão. Se isso mudar, troca-se por SkiaSharp.
+- **Options** `Plataforma:Storage` (`StorageOptions`, com `ValidateOnStart`):
+  - `RootPath`: obrigatório e caminho absoluto. Fora de Development, não pode estar dentro do `WebRootPath`.
+  - `MaxBytes`: padrão 5242880, maior que 0.
+  - `MaxImageSide`: padrão 1600, maior que 0.
+- **API:**
+  - `IFileStorage` com `Task<StoredFile> SaveAsync(Stream content, string contentType, string category, CancellationToken ct)`, `Task<Stream?> OpenAsync(string key, CancellationToken ct)` e `Task DeleteAsync(string key, CancellationToken ct)`.
+  - `public sealed record StoredFile(string Key, string ContentType, long Size)`.
+  - `AddPlataformaStorage(this IServiceCollection, IConfiguration)`.
+  - `IEndpointRouteBuilder MapPublicFiles(this IEndpointRouteBuilder, string prefix, params string[] allowedCategories)`.
+- **`category`:** casa com `^[a-z0-9-]{1,40}$`, senão `ArgumentException`.
+- **Tipos aceitos:** só `image/jpeg`, `image/png` e `image/webp`. A checagem usa o `ImageSignatureValidator`. A extensão sai do tipo, nunca do nome do arquivo.
+- **Gravação:**
+  1. Lê até `MaxBytes + 1` bytes. Se passar, lança `InvalidDataException`.
+  2. Confere a assinatura.
+  3. Recodifica a imagem sempre, mesmo pequena. Isso remove os metadados (EXIF com GPS). Reduz se o lado maior passar de `MaxImageSide`.
+  4. Grava em `{category}/{yyyy}/{MM}/{guid:N}.{ext}`.
+- **Leitura e remoção:** resolvem o caminho com `Path.GetFullPath(Path.Combine(RootPath, key))` e exigem que o resultado comece com `RootPath` + separador. Senão, `OpenAsync` devolve `null` e `DeleteAsync` não faz nada, e os dois registram um warning.
+- **`MapPublicFiles`:** `GET {prefix}/{**key}` serve só chaves cuja categoria (primeiro segmento) está em `allowedCategories`. Devolve 404 para o resto, com `Content-Type` do arquivo, `Cache-Control: public, max-age=31536000, immutable` e `X-Content-Type-Options: nosniff`.
+
+**Testes obrigatórios** em `tests/Plataforma.Web.Tests`, com pasta temporária por teste:
+- `Save_GeraChaveNoFormatoEsperado`
+- `Save_IgnoraONomeOriginalDoArquivo` (a API nem recebe o nome; o teste confere a chave)
+- `Save_AcimaDoLimite_LancaEDeixaAPastaVazia`
+- `Save_AssinaturaFalsa_Lanca`
+- `Save_TipoNaoPermitido_Lanca`
+- `Save_CategoriaInvalida_Lanca`
+- `Save_ImagemGrande_ReduzParaOLadoMaximo`
+- `Save_RemoveMetadadosExif`
+- `Open_PathTraversal_DevolveNull` (casos `../x`, `..\\x`, caminho absoluto e `%2e%2e/x`)
+- `Delete_PathTraversal_NaoApagaNadaForaDaRaiz`
+- `Options_RootPathDentroDoWebRoot_DerrubaOBootForaDeDevelopment`
+- `PublicFiles_CategoriaPermitida_Devolve200ComCache`
+- `PublicFiles_CategoriaNaoPermitida_Devolve404`
+- `PublicFiles_PathTraversal_Devolve404`
+
+**Aceite da 4c:** o sample grava um upload em uma pasta fora do `wwwroot`, num teste de integração.
+
+### Modelo e revisão
+
+As três partes estão escritas para o Haiku. O Senior revisa cada PR conferindo a lista de testes pelo nome, a ordem do pipeline e a lista de verificação do MANUAL 8.3.
