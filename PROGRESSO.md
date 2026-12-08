@@ -5,9 +5,10 @@ Mantido pelo Pleno. O Senior corrige na review. Estrutura definida no `MANUAL.md
 ## 1. Estado atual
 
 - Versão publicada dos pacotes: nenhuma.
-- Última task entregue: Task 1 (PR #1, mergeado na `main`, APROVADO com ressalvas). O pacote `Plataforma.Pix` está pronto. A tag `v0.1.0` só sai depois do print do QR no app do banco (pendência do Robson).
+- Última task entregue: Task 3 (`Plataforma.Data`), branch `task/03-data`, PR aguardando abertura/review. Testes 234 -> 258, build 0/0. A Task 2 continua registrada como PR #3, APROVADO com ressalvas. A tag `v0.1.0` só sai depois do print do QR no app do banco (pendência do Robson).
 - PR #2 `chore(deps): xunit.v3 e actions`: mergeado na `main`, APROVADO.
-- Task 2 (`Plataforma.Core`): PR #3 mergeado na `main`, APROVADO com ressalvas. A Task 3 está liberada. A ressalva do artefato `UiTextCatalogTests.cs` será o primeiro commit da Task 3.
+- Task 2 (`Plataforma.Core`): PR #3 mergeado na `main`, APROVADO com ressalvas.
+- Task 3 (`Plataforma.Data`): implementação pronta na branch `task/03-data`; primeiro commit removeu o artefato apontado na review. PR aguardando abertura/review.
 - CI: o Robson confirmou que o passo Test do PR #2 executa os testes (DQ-016). O comando `dotnet test Plataforma.sln --no-build` fica como está.
 
 ## 2. Linha do tempo
@@ -18,6 +19,7 @@ Task NN | PR #X | data | veredito | testes antes -> depois | resumo de 1 linha
 - Task 01 | PR #1 | 2026-12-08 | APROVADO com ressalvas | 0 -> 111 | Esqueleto do repo, CI e release, e `Plataforma.Pix` (PixStaticPayload, PixKeyValidator, ImageSignatureValidator).
 - chore(deps) | PR #2 | 2026-12-08 | APROVADO | 111 -> 111 | xunit.v3 4.0.4 com Microsoft.Testing.Platform, actions/checkout@v7 e actions/setup-dotnet@v6.
 - Task 02 | PR #3 | 2026-12-08 | APROVADO com ressalvas | 111 -> 234 | `Plataforma.Core` (i18n por provedores, idiomas por configuração, LocalUrls, DebounceDispatcher, PiiSanitizer) e `Sample.Web`.
+- Task 03 | PR (a abrir) | 2026-12-08 | aguardando review | 234 -> 258 | `Plataforma.Data`, auditoria, retenção, migration do sample e integração Postgres por schema.
 
 ### Entrega Task 02
 
@@ -59,7 +61,7 @@ Sample.Web em 390px e 1366px, em pt-BR e en-US, com Edge headless. Prints em C:\
 DEC-008 (APROVADA), DT-004, DT-005. DQ-009 a DQ-023 respondidas antes do código.
 
 ### Pendências do Robson
-- Task 3 liberada. Primeiro commit: remover `UiTextCatalogTests.cs` da raiz (`git rm UiTextCatalogTests.cs`).
+- Task 3 pronta na branch `task/03-data`; o primeiro commit removeu `UiTextCatalogTests.cs`.
 - Continuam abertas: proteção da `main`, print do QR no app do banco e a tag `v0.1.0`.
 
 ### Arquivos principais

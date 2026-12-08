@@ -7,6 +7,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Plataforma.Core\Plataforma.Core.csproj" />
+    <ProjectReference Include="..\..\src\Plataforma.Data\Plataforma.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
 </Project>
