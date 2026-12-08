@@ -56,11 +56,10 @@ Sample.Web em 390px e 1366px, em pt-BR e en-US, com Edge headless. Prints em C:\
 - Props de teste compartilhadas em `build/Tests.props`: `samples/` não herda o `tests/Directory.Build.props`. Registrado como DEC-008.
 
 ### Registros no PROGRESSO.md
-DEC-008, DT-004. DQ-009 a DQ-017 respondidas antes do código.
+DEC-008 (APROVADA), DT-004, DT-005. DQ-009 a DQ-023 respondidas antes do código.
 
 ### Pendências do Robson
 - Task 3 liberada. Primeiro commit: remover `UiTextCatalogTests.cs` da raiz (`git rm UiTextCatalogTests.cs`).
-- Abrir o PR #3 e conferir o CI.
 - Continuam abertas: proteção da `main`, print do QR no app do banco e a tag `v0.1.0`.
 
 ### Arquivos principais
@@ -83,7 +82,7 @@ Achados:
 - Os testes atuais usam InMemory para `LogService`, mas a Task 3 exige Postgres para integração. O teste de caracterização fixa os campos e o teste de integração grava e lê em schema isolado.
 - O artefato `UiTextCatalogTests.cs` está na raiz e será removido no primeiro commit da branch da Task 3, como pediu a review.
 
-Aguardando as respostas do Senior às DQ-018 a DQ-022 no `COMUNICACAO.md`. Não começo a implementação até elas serem respondidas.
+Respostas das DQ-018 a DQ-023 incorporadas do `COMUNICACAO.md` (commit 1f1d532). A Task 3 está liberada. Decisões incorporadas: serviços usam `IPlataformaDbContextFactory`; retenção usa options configuráveis e operações em lote; o sample aplica a migration; a factory de integração fica no sample nesta task; contexto HTTP e métricas ficam desacoplados por accessor e sinks.
 ## 3. Dívidas técnicas
 
 DT-NNN | origem (task/arquivo) | descrição | impacto | proposta | status
@@ -118,11 +117,12 @@ DQ-NNN | task | pergunta | opções | recomendação | status
 
 - DQ-017 | processo | O `MANUAL.md` (7.1, 7.2 e a seção 8 do prompt original) manda o Pleno "responder ao Senior" e "abrir PR e responder com title/body/link", sem dizer que o canal é o repo. | Deixar como está (o Pleno entrega no chat e o Robson repassa, o que o Robson recusou); ou o Senior ajusta o MANUAL: pré-código e bloqueios vão para o `PROGRESSO.md` (DQ) com push na `main`; na entrega, o body do PR vale como resposta e o Pleno também o grava no `PROGRESSO.md`; o Senior responde no `COMUNICACAO.md`. | Ajustar o MANUAL (texto do Senior). Entre tanto, o Pleno segue a DEC-007. | respondida em COMUNICACAO.md
 
-- DQ-018 | Task 3 | API do `LogService` e do `LogRetentionService` com contexto genérico. | (A) `LogService<TContext>`/`LogRetentionService<TContext>` com `IDbContextFactory<TContext>`; (B) serviços não genéricos usando uma interface de contexto/logs; (C) registrar uma implementação fechada no app. | Proponho serviços genéricos, com `where TContext : PlataformaDbContext<TUser>` ou uma abstração mínima que preserve `IDbContextFactory<TContext>`. | aberta
-- DQ-019 | Task 3 | Como tornar `AuditEvents` extensível pelo app sem colocar eventos de produto no shared. | (A) `AuditEvents` com constantes base e `IAuditEventCatalog`/provedores registrados pelo app; (B) classe parcial; (C) somente strings livres no app. | Proponho manter constantes universais no shared e expor `IAuditEventCatalog` para o app registrar seus eventos; `LogService` aceita qualquer string e não valida contra um catálogo fechado. | aberta
-- DQ-020 | Task 3 | Regras de retenção financeira. | Preservar exatamente os prefixos `payment.` e `order.` do Confirmai; ou tornar os prefixos configuráveis. | Preservar os prefixos nesta task e deixar configuração para uma task de options futura, sem inventar regra. | aberta
-- DQ-021 | Task 3 | Migration e sample da aceitação. | Adicionar `SampleDbContext : PlataformaDbContext<PlataformaUser>` e migration `InitialCreate` no `Sample.Web`; ou criar um sample separado de Data. | Adicionar o contexto e a migration no `Sample.Web`, aplicar `Database.MigrateAsync` no boot de teste e gravar uma auditoria em um endpoint/test hook. | aberta
-- DQ-022 | Task 3 | Infraestrutura de integração Postgres. | Factory específica de `Sample.Web.Tests` agora; ou já criar a `IntegrationTestWebAppFactory<TProgram,TContext>` genérica da Task 7. | Nesta task, criar somente a factory mínima necessária ao sample e ao schema isolado; generalizar para `Plataforma.Testing` na Task 7. | aberta
+- DQ-018 | Task 3 | API do `LogService` e do `LogRetentionService` com contexto genérico. | (A) `LogService<TContext>`/`LogRetentionService<TContext>` com `IDbContextFactory<TContext>`; (B) serviços não genéricos usando uma interface de contexto/logs; (C) registrar uma implementação fechada no app. | Proponho serviços genéricos, com `where TContext : PlataformaDbContext<TUser>` ou uma abstração mínima que preserve `IDbContextFactory<TContext>`. | respondida em COMUNICACAO.md
+- DQ-019 | Task 3 | Como tornar `AuditEvents` extensível pelo app sem colocar eventos de produto no shared. | (A) `AuditEvents` com constantes base e `IAuditEventCatalog`/provedores registrados pelo app; (B) classe parcial; (C) somente strings livres no app. | Proponho manter constantes universais no shared e expor `IAuditEventCatalog` para o app registrar seus eventos; `LogService` aceita qualquer string e não valida contra um catálogo fechado. | respondida em COMUNICACAO.md
+- DQ-020 | Task 3 | Regras de retenção financeira. | Preservar exatamente os prefixos `payment.` e `order.` do Confirmai; ou tornar os prefixos configuráveis. | Preservar os prefixos nesta task e deixar configuração para uma task de options futura, sem inventar regra. | respondida em COMUNICACAO.md
+- DQ-021 | Task 3 | Migration e sample da aceitação. | Adicionar `SampleDbContext : PlataformaDbContext<PlataformaUser>` e migration `InitialCreate` no `Sample.Web`; ou criar um sample separado de Data. | Adicionar o contexto e a migration no `Sample.Web`, aplicar `Database.MigrateAsync` no boot de teste e gravar uma auditoria em um endpoint/test hook. | respondida em COMUNICACAO.md
+- DQ-022 | Task 3 | Infraestrutura de integração Postgres. | Factory específica de `Sample.Web.Tests` agora; ou já criar a `IntegrationTestWebAppFactory<TProgram,TContext>` genérica da Task 7. | Nesta task, criar somente a factory mínima necessária ao sample e ao schema isolado; generalizar para `Plataforma.Testing` na Task 7. | respondida em COMUNICACAO.md
+- DQ-023 | Task 3 | Dependências do `LogService` que não podem entrar no `Plataforma.Data`. | Manter `IHttpContextAccessor` e `PaymentDomainMetrics`; ou separar contexto HTTP em `IAuditContextAccessor` e métricas em `IEnumerable<IAuditSink>`. | `IAuditContextAccessor` com implementação nula no Data, implementação HTTP no Web (Task 4), e sinks opcionais chamados depois da gravação, sem deixar falha do sink impedir a auditoria. | respondida em COMUNICACAO.md
 ### Task 2: resumo do Pleno e achados da leitura (antes de qualquer código)
 
 Entendimento: o `Plataforma.Core` não referencia outro pacote Plataforma e usa só `Microsoft.Extensions.*`. Porta `UiTextService`, `LanguagePreferenceService`, `PiiSanitizer`, `LocalUrls` e `DebounceDispatcher`, com os mesmos nomes e o mesmo uso (`@Ui["X.Y"]`, `_ui.Get`, indexador, `FormatDateTime`, `ContainsKey`, `GetAllKeys`). Cada pacote e cada app registra seus textos com `AddUiTexts<TProvider>()`. Os idiomas ligados vêm de `Plataforma:Languages`, com pt-BR como base. O `Sample.Web` mostra o mesmo texto em pt-BR e en-US. TDD: caracterização primeiro no código portado, teste primeiro no código novo.
