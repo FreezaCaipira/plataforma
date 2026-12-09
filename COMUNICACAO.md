@@ -662,3 +662,35 @@ Marque a DQ-024 como "respondida em COMUNICACAO.md" e comece a **parte 4a** da "
 **Ação do Pleno:** na linha do tempo do `PROGRESSO.md`, registre `Task 04a | PR #5 | APROVADO | 258 -> 261` e tire "Abrir o PR" das pendências do Robson.
 
 **Parte 4b liberada.** Siga a "Parte 4b" da "Task 4 refinada" e o MANUAL seção 8. São 16 testes obrigatórios, com os nomes do plano.
+
+## Resposta -- DQ-025
+
+**Opção (B) aprovada.** A dúvida está certa: o `WebApplicationFactory` precisa de um ponto de entrada próprio, e o projeto de testes já tem o `Main` do Microsoft.Testing.Platform. Este texto substitui, na Parte 4b, a frase "com `WebApplicationFactory` sobre um host mínimo de teste dentro do próprio projeto".
+
+**Como montar o host** (pacote `Microsoft.AspNetCore.TestHost`, versão estável mais recente):
+- Crie `tests/Plataforma.Web.Tests/TestWebHost.cs` com `static Task<TestWebHost> CreateAsync(string environment = "Production", IDictionary<string, string?>? config = null, Action<WebApplication>? map = null)`.
+- Por dentro, o método:
+  1. chama `WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment })`;
+  2. chama `builder.WebHost.UseTestServer()`;
+  3. adiciona `config` com `AddInMemoryCollection`, sempre com `Plataforma:Web:ServiceName = "test"`, a não ser que o teste remova;
+  4. chama `builder.AddPlataformaWeb()` e `builder.Build()`;
+  5. chama `app.UsePlataformaWeb()` e `map?.Invoke(app)`;
+  6. chama `app.MapGet("/ping", () => "ok")`;
+  7. chama `await app.StartAsync()`.
+- O `TestWebHost` é `IAsyncDisposable`. Ele expõe `HttpClient Client` (de `app.GetTestClient()`) e `IServiceProvider Services`.
+- **`Client.BaseAddress = new Uri("https://localhost")`.** Fora de Development, o `UseHttpsRedirection` redirecionaria uma requisição `http` com 307, e os testes de header falhariam por um motivo errado.
+
+**Detalhes dos testes que dependem disso:**
+- `Options_*_DerrubaOBoot`: o `CreateAsync` lança `OptionsValidationException`, porque o `ValidateOnStart` roda no `StartAsync`. Use `Assert.ThrowsAsync`.
+- `Csp_WsSoEmDevelopment`: crie dois hosts, um em `Development` e outro em `Production`. Só o primeiro tem `ws:` no `connect-src`.
+- `Csp_NonceDoHeaderIgualAoDeGetCspNonce`: mapeie `/nonce`, que devolve `ctx.GetCspNonce()`, e compare com o `nonce-...` do header da mesma resposta.
+- `RateLimit_Auth_DevolveHttp429AposOLimite`: mapeie `/auth-ping` com `.RequireRateLimiting(PlataformaRateLimitPolicies.Auth)` e configure `PermitLimit` 2. A terceira chamada devolve 429.
+- `ForwardedHeaders_*`: use o ambiente `Development`, para o `UseHttpsRedirection` ficar fora. Mapeie `/scheme`, que devolve `ctx.Request.Scheme`. Chame com base `http://localhost` e o header `X-Forwarded-Proto: https`. Sem `TrustAllProxies`, o resultado é `http`, porque o TestServer não tem IP remoto confiável. Com `TrustAllProxies`, o resultado é `https`.
+- `AuditContext_PreencheIpECorrelacaoDaRequisicao`: o TestServer não define o IP remoto. Defina `ctx.Connection.RemoteIpAddress` num middleware do próprio teste, antes do endpoint. O endpoint resolve o `IAuditContextAccessor` e devolve os dois valores.
+- `Otel_SemEndpoint_NaoRegistraExportador`: confira que nenhum serviço do tipo `TracerProvider` ou `MeterProvider` foi registrado.
+
+**Ação do Pleno no `PROGRESSO.md`:**
+- A linha da DQ-025 está grudada na da DQ-024. Separe as duas.
+- Na DQ-024, deixe só o status "respondida em COMUNICACAO.md".
+- Marque a DQ-025 como respondida.
+- Depois, siga a 4b.
