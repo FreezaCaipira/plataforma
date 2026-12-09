@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Plataforma.Data.Tests;
@@ -88,6 +89,40 @@ public class LogServiceTests
 
         await using var db = await factory.CreateDbContextAsync(TestContext.Current.CancellationToken);
         Assert.Single(db.Logs);
+    }
+
+    [Fact]
+    public async Task AuditAsync_MetadataQueNaoSerializa_GravaComMetadataNulaEEmiteWarning()
+    {
+        var factory = TestDbFactory.Create();
+        var logger = new CapturingLogger<LogService>();
+        var service = new LogService(factory, logger);
+
+        await service.AuditAsync(
+            AuditEvents.UserLoginSuccess,
+            AuditEntities.User,
+            "user-7",
+            "com metadata ciclica",
+            metadata: new CycleNode(),
+            ct: TestContext.Current.CancellationToken);
+
+        await using var db = await factory.CreateDbContextAsync(TestContext.Current.CancellationToken);
+        var saved = await db.Logs.SingleAsync(l => l.Message == "com metadata ciclica", TestContext.Current.CancellationToken);
+        Assert.Null(saved.MetadataJson);
+        Assert.Equal(AuditEvents.UserLoginSuccess, saved.EventType);
+
+        var warning = Assert.Single(logger.Entries, e => e.Level == LogLevel.Warning);
+        Assert.Contains(nameof(CycleNode), warning.Message, StringComparison.Ordinal);
+    }
+
+    private sealed class CycleNode
+    {
+        public CycleNode? Next { get; set; }
+
+        public CycleNode()
+        {
+            Next = this;
+        }
     }
 
     [Theory]

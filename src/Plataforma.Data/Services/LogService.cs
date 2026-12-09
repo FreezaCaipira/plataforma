@@ -134,7 +134,7 @@ public sealed class LogService
         log.CorrelationId = Limit(_contextAccessor.CorrelationId, 80);
     }
 
-    private static string? SerializeMetadata(object? metadata)
+    private string? SerializeMetadata(object? metadata)
     {
         if (metadata is null)
         {
@@ -145,9 +145,14 @@ public sealed class LogService
         {
             return PiiSanitizer.MaskEmailsInJson(JsonSerializer.Serialize(metadata, MetadataJsonOptions));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Metadata é opcional: uma falha de serialização não pode impedir a auditoria principal.
+            // Metadata é opcional: a auditoria segue sem ela. O aviso guarda só o tipo, nunca o conteúdo.
+            // Sem a exceção como argumento: a mensagem dela pode trazer valores da metadata. Só tipos.
+            _logger.LogWarning(
+                "A metadata de auditoria do tipo {MetadataType} não pôde ser serializada ({ExceptionType}).",
+                metadata.GetType().Name,
+                ex.GetType().Name);
             return null;
         }
     }
