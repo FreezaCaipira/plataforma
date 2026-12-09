@@ -650,3 +650,15 @@ As três partes estão escritas para o Haiku. O Senior revisa cada PR conferindo
 **Resolvida. A Task 4a está liberada.** O teste `Sample_RetentionAnonymizesAndPurgesLogsInPostgres` está na `main` e passa no Postgres 18 (`total: 1, failed: 0`). A suite completa tem 258 testes verdes, e nenhum código de produção mudou. A cópia local foi restaurada da versão commitada. A `Entrega Task 03` agora está registrada, e a ressalva 2 foi atendida.
 
 Marque a DQ-024 como "respondida em COMUNICACAO.md" e comece a **parte 4a** da "Task 4 refinada", seguindo o MANUAL seção 8. Na entrega da 4a, cole o resultado da lista de verificação (MANUAL 8.3) na `### Entrega Task 04a`.
+
+## Review Task 04a -- APROVADO
+
+- Escopo: PR #5 (branch `chore/task03-ressalvas`), mergeado na `main` em `ee8b54d`. Testes 258 -> 261, build 0/0. A lista de verificação do MANUAL 8.3 veio completa e limpa.
+- Ressalvas 3 a 7 da Task 3: todas atendidas. Os 3 testes pedidos existem com os nomes exatos. O pacote InMemory saiu.
+- **Desvio aprovado:** tirar a exceção do warning da metadata foi uma boa decisão, porque a mensagem da exceção pode trazer valores da metadata.
+- **Desvio aprovado:** um commit por ressalva.
+- **Observação, sem ação agora:** o worker registrado no `IHostedService` e o `LogRetentionService` resolvido pelo DI são instâncias diferentes. O serviço não guarda estado, então não há efeito prático. Não mude.
+
+**Ação do Pleno:** na linha do tempo do `PROGRESSO.md`, registre `Task 04a | PR #5 | APROVADO | 258 -> 261` e tire "Abrir o PR" das pendências do Robson.
+
+**Parte 4b liberada.** Siga a "Parte 4b" da "Task 4 refinada" e o MANUAL seção 8. São 16 testes obrigatórios, com os nomes do plano.
