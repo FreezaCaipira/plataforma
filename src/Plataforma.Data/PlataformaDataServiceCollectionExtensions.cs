@@ -17,6 +17,12 @@ public static class PlataformaDataServiceCollectionExtensions
     /// <summary>
     /// Registra o adaptador de contexto, auditoria e retenção. O app registra antes o seu
     /// <c>IDbContextFactory&lt;TContext&gt;</c>, com a connection string e o provider que escolher.
+    /// <para>
+    /// O adaptador é singleton e exige que o <c>IDbContextFactory&lt;TContext&gt;</c> do app também seja singleton,
+    /// que é o padrão do <c>AddDbContextFactory</c>. Se o app registrar a factory como scoped, o registro falha na
+    /// validação de escopo (DT-006). Esse caso precisa ser tratado antes de a factory ser registrada.
+    /// </para>
+    /// <para>Chamar este método mais de uma vez não registra um segundo worker de retenção.</para>
     /// </summary>
     /// <typeparam name="TContext">Contexto do app, derivado de <see cref="PlataformaDbContext{TUser}"/>.</typeparam>
     /// <typeparam name="TUser">Usuário do app.</typeparam>
@@ -42,7 +48,8 @@ public static class PlataformaDataServiceCollectionExtensions
 
         services.TryAddScoped<LogService>();
         services.TryAddSingleton<LogRetentionService>();
-        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<LogRetentionService>());
+        // Dedup pelo tipo de implementação: chamar AddPlataformaData duas vezes não sobe dois workers.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, LogRetentionService>());
 
         return services;
     }
