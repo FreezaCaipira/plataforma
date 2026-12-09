@@ -5,7 +5,7 @@ Mantido pelo Pleno. O Senior corrige na review. Estrutura definida no `MANUAL.md
 ## 1. Estado atual
 
 - Versão publicada dos pacotes: nenhuma.
-- Última task entregue: Task 3 (`Plataforma.Data`), PR #4, mergeado na `main`, APROVADO com ressalvas. Testes 234 -> 258, build 0/0. DQ-024 resolvida. Task 4a (ressalvas da Task 3) em revisão, na branch `chore/task03-ressalvas`. A tag `v0.1.0` só sai depois do print do QR no app do banco (pendência do Robson).
+- Última task entregue: Task 3 (`Plataforma.Data`), PR #4, mergeado na `main`, APROVADO com ressalvas. Testes 234 -> 258, build 0/0. DQ-024 resolvida. Task 4a (PR #5, ressalvas da Task 3) mergeada e APROVADA. Task 4b liberada. A tag `v0.1.0` só sai depois do print do QR no app do banco (pendência do Robson).
 - PR #2 `chore(deps): xunit.v3 e actions`: mergeado na `main`, APROVADO.
 - Task 2 (`Plataforma.Core`): PR #3 mergeado na `main`, APROVADO com ressalvas.
 - Task 3 (`Plataforma.Data`): PR #4 mergeado, APROVADO com ressalvas. Ressalva 2 atendida. Ressalvas 3 a 7 em revisão na Task 4a.
@@ -20,7 +20,7 @@ Task NN | PR #X | data | veredito | testes antes -> depois | resumo de 1 linha
 - chore(deps) | PR #2 | 2026-12-08 | APROVADO | 111 -> 111 | xunit.v3 4.0.4 com Microsoft.Testing.Platform, actions/checkout@v7 e actions/setup-dotnet@v6.
 - Task 02 | PR #3 | 2026-12-08 | APROVADO com ressalvas | 111 -> 234 | `Plataforma.Core` (i18n por provedores, idiomas por configuração, LocalUrls, DebounceDispatcher, PiiSanitizer) e `Sample.Web`.
 - Task 03 | PR #4 | 2026-12-08 | APROVADO com ressalvas (ressalva 1 bloqueia a Task 4 até a DQ-024) | 234 -> 258 | `Plataforma.Data`, auditoria, retenção, migration do sample e integração Postgres por schema.
-- Task 04a | PR (a abrir) | 2026-12-08 | aguardando review | 258 -> 261 | Ressalvas 3 a 7 da Task 3: warning de metadata não serializável, imagem Postgres 18 igual ao CI, worker de retenção idempotente, testes do registro em SQLite e `ValidateScopes`.
+Task 04a | PR #5 | 2026-12-08 | APROVADO | 258 -> 261 | Ressalvas 3 a 7 da Task 3: warning de metadata não serializável, imagem Postgres 18 igual ao CI, worker de retenção idempotente, testes do registro em SQLite e `ValidateScopes`.
 
 ### Entrega Task 02
 
@@ -178,7 +178,7 @@ Antes: 258. Depois: 261 (+3 testes exigidos pela review).
 DQ-024 resolvida. DT-006 com o teste criado; a migração do Confirmai segue planejada.
 
 ### Pendências do Robson
-- Abrir o PR da `chore/task03-ressalvas` e conferir o CI.
+- Nenhuma específica da 4a. Continuam abertas: proteção da `main`, print do QR no app do banco e a tag `v0.1.0`.
 - Continuam abertas: proteção da `main`, print do QR no app do banco e a tag `v0.1.0`.
 
 ### Arquivos principais
