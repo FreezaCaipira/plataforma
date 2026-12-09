@@ -644,3 +644,9 @@ Implemente a seção 4.5 do MANUAL, com estes detalhes fechados:
 ### Modelo e revisão
 
 As três partes estão escritas para o Haiku. O Senior revisa cada PR conferindo a lista de testes pelo nome, a ordem do pipeline e a lista de verificação do MANUAL 8.3.
+
+## Resposta -- DQ-024
+
+**Resolvida. A Task 4a está liberada.** O teste `Sample_RetentionAnonymizesAndPurgesLogsInPostgres` está na `main` e passa no Postgres 18 (`total: 1, failed: 0`). A suite completa tem 258 testes verdes, e nenhum código de produção mudou. A cópia local foi restaurada da versão commitada. A `Entrega Task 03` agora está registrada, e a ressalva 2 foi atendida.
+
+Marque a DQ-024 como "respondida em COMUNICACAO.md" e comece a **parte 4a** da "Task 4 refinada", seguindo o MANUAL seção 8. Na entrega da 4a, cole o resultado da lista de verificação (MANUAL 8.3) na `### Entrega Task 04a`.
