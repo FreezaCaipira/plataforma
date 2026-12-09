@@ -148,7 +148,11 @@ public sealed class LogService
         catch (Exception ex)
         {
             // Metadata é opcional: a auditoria segue sem ela. O aviso guarda só o tipo, nunca o conteúdo.
-            _logger.LogWarning(ex, "A metadata de auditoria do tipo {MetadataType} não pôde ser serializada.", metadata.GetType().Name);
+            // Sem a exceção como argumento: a mensagem dela pode trazer valores da metadata. Só tipos.
+            _logger.LogWarning(
+                "A metadata de auditoria do tipo {MetadataType} não pôde ser serializada ({ExceptionType}).",
+                metadata.GetType().Name,
+                ex.GetType().Name);
             return null;
         }
     }
