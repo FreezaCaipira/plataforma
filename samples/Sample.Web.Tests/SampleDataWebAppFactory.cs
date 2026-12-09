@@ -12,6 +12,9 @@ namespace Sample.Web.Tests;
 /// </summary>
 public sealed class SampleDataWebAppFactory : WebApplicationFactory<Program>
 {
+    // Mesma major do service container em .github/workflows/ci.yml (postgres:18). Trocar as duas juntas.
+    private const string PostgresImage = "postgres:18-alpine";
+
     private PostgreSqlContainer? _container;
     private string? _adminConnectionString;
     private string? _schemaName;
@@ -46,7 +49,7 @@ public sealed class SampleDataWebAppFactory : WebApplicationFactory<Program>
         _adminConnectionString = Environment.GetEnvironmentVariable("PLATAFORMA_TEST_POSTGRES");
         if (string.IsNullOrWhiteSpace(_adminConnectionString))
         {
-            _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+            _container = new PostgreSqlBuilder(PostgresImage).Build();
             _container.StartAsync().GetAwaiter().GetResult();
             _adminConnectionString = _container.GetConnectionString();
         }
