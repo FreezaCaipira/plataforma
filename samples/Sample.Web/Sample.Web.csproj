@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Plataforma.Core\Plataforma.Core.csproj" />
     <ProjectReference Include="..\..\src\Plataforma.Data\Plataforma.Data.csproj" />
+    <ProjectReference Include="..\..\src\Plataforma.Web\Plataforma.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

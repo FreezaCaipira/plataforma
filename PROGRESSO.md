@@ -5,7 +5,7 @@ Mantido pelo Pleno. O Senior corrige na review. Estrutura definida no `MANUAL.md
 ## 1. Estado atual
 
 - Versão publicada dos pacotes: nenhuma.
-- Última task entregue: Task 3 (`Plataforma.Data`), PR #4, mergeado na `main`, APROVADO com ressalvas. Testes 234 -> 258, build 0/0. DQ-024 resolvida. Task 4a (PR #5, ressalvas da Task 3) mergeada e APROVADA. Task 4b liberada. A tag `v0.1.0` só sai depois do print do QR no app do banco (pendência do Robson).
+- Última task entregue: Task 3 (`Plataforma.Data`), PR #4, mergeado na `main`, APROVADO com ressalvas. Testes 234 -> 258, build 0/0. DQ-024 resolvida. Task 4a (PR #5) mergeada e APROVADA. Task 4b (`Plataforma.Web`, parte 1) em revisão, na branch `task/04b-web-host`. A tag `v0.1.0` só sai depois do print do QR no app do banco (pendência do Robson).
 - PR #2 `chore(deps): xunit.v3 e actions`: mergeado na `main`, APROVADO.
 - Task 2 (`Plataforma.Core`): PR #3 mergeado na `main`, APROVADO com ressalvas.
 - Task 3 (`Plataforma.Data`): PR #4 mergeado, APROVADO com ressalvas. Ressalva 2 atendida. Ressalvas 3 a 7 em revisão na Task 4a.
