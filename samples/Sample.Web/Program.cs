@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Plataforma.Core;
 using Plataforma.Data;
+using Plataforma.Web;
 using Plataforma.Data.Models;
 using Sample.Web;
 using Sample.Web.Components;
@@ -8,6 +9,7 @@ using Sample.Web.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddPlataformaWeb();
 builder.Services.AddRazorComponents();
 builder.Services.AddPlataformaCore(builder.Configuration);
 builder.Services.AddUiTexts<SampleTexts>();
@@ -20,6 +22,8 @@ if (!string.IsNullOrWhiteSpace(connectionString))
 }
 
 var app = builder.Build();
+
+app.UsePlataformaWeb();
 
 if (!string.IsNullOrWhiteSpace(connectionString))
 {
